@@ -3,6 +3,7 @@ import type { LogEntry, Order, OrderInput, Product, Review, Settings, TeamMember
 import { defaultSettings, REPLACED, seedProducts } from './seed'
 import { priceOrder } from './pricing'
 import { safeNext } from './safeNext'
+import { tryEachFactor } from './mfa'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -274,6 +275,17 @@ export async function verifyMfa(factorId: string, code: string) {
   if (!supabase) return
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.replace(/\s/g, '') })
   if (error) throw problem(error)
+}
+
+/** Checks a 6-digit code against every authenticator on the account, so a backup works too. */
+export async function verifyAnyMfa(code: string) {
+  if (!supabase) return
+  const { mfa } = supabase.auth
+  const { data, error } = await mfa.listFactors()
+  if (error) throw problem(error)
+  const ids = data.totp.filter((x) => x.status === 'verified').map((x) => x.id)
+  const failed = await tryEachFactor(ids, async (factorId) => (await mfa.challengeAndVerify({ factorId, code: code.replace(/\s/g, '') })).error)
+  if (failed) throw problem(failed)
 }
 
 /** Starts adding an authenticator app. Returns the QR code (an SVG image) and the key to type in by hand. */

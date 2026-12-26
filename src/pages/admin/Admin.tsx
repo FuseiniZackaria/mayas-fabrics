@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { useCaptcha } from '../../components/auth/Captcha'
 import { PasswordField, Problem } from '../../components/auth/parts'
-import { getOrders, isDemo, mfaLevel, myRole, signIn, signOut, startMfaSetup, supabase, verifyMfa, type AuthProblem } from '../../lib/db'
+import { getOrders, isDemo, mfaLevel, myRole, signIn, signOut, startMfaSetup, supabase, verifyAnyMfa, verifyMfa, type AuthProblem } from '../../lib/db'
 import type { Order, TeamRole } from '../../lib/types'
 import Products from './Products'
 import ProductForm from './ProductForm'
@@ -75,11 +75,11 @@ export function CodeBox({ onCode, label = 'Continue', busy }: { onCode: (c: stri
   )
 }
 
-function MfaCode({ factorId, done, cancel }: { factorId: string; done: () => void; cancel: () => void }) {
+function MfaCode({ done, cancel }: { done: () => void; cancel: () => void }) {
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const send = async (code: string) => {
     setBusy(true); setError('')
-    try { await verifyMfa(factorId, code); done() } catch (x) { setError((x as Error).message) }
+    try { await verifyAnyMfa(code); done() } catch (x) { setError((x as Error).message) }
     setBusy(false)
   }
   return (
@@ -155,7 +155,7 @@ function useIdle(onTimeout: () => void) {
 
 export default function Admin() {
   const [step, setStep] = useState<'loading' | 'signin' | 'setup' | 'code' | 'ready'>('loading')
-  const [role, setRole] = useState<TeamRole>('staff'), [factor, setFactor] = useState(''), [note, setNote] = useState('')
+  const [role, setRole] = useState<TeamRole>('staff'), [note, setNote] = useState('')
   const [orders, setOrders] = useState<Order[]>([])
   const [ordersError, setOrdersError] = useState('')
   const go = useNavigate()
@@ -168,7 +168,7 @@ export default function Admin() {
     if (isDemo) return setStep('ready')
     const m = await mfaLevel()
     if (m.current === 'aal2') return setStep('ready')
-    if (m.factors[0]) { setFactor(m.factors[0].id); return setStep('code') }
+    if (m.factors.length) return setStep('code')
     setStep('setup')
   }, [])
   useEffect(() => { void decide() }, [decide])
@@ -200,7 +200,7 @@ export default function Admin() {
   if (step === 'loading') return <p className="p-10" role="status">Opening the shop manager…</p>
   if (step === 'signin') return <SignIn note={note} done={() => { setNote(''); void decide() }} />
   if (step === 'setup') return <MfaSetup done={() => setStep('ready')} cancel={() => void leave()} />
-  if (step === 'code') return <MfaCode factorId={factor} done={() => setStep('ready')} cancel={() => void leave()} />
+  if (step === 'code') return <MfaCode done={() => setStep('ready')} cancel={() => void leave()} />
   return <Shell role={role} fresh={fresh} attention={attention} orders={orders} ordersError={ordersError} loadOrders={loadOrders} leave={leave} timeout={timeout} />
 }
 

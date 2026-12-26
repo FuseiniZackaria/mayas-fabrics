@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Problem, Done } from '../../components/auth/parts'
-import { addStaff, getTeam, mfaLevel, removeStaff, verifyMfa } from '../../lib/db'
+import { addStaff, getTeam, mfaLevel, removeStaff, verifyAnyMfa } from '../../lib/db'
 import type { TeamMember } from '../../lib/types'
 
 /** Owner only. Every change asks for a fresh code from the authenticator app; the server checks it too. */
@@ -14,7 +14,7 @@ export default function Staff() {
   const fresh = async () => {
     const m = await mfaLevel()
     if (!m.factors[0]) throw new Error('Set up your authenticator app first (Your security).')
-    await verifyMfa(m.factors[0].id, code)
+    await verifyAnyMfa(code)
   }
   const add = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError(''); setNote('')

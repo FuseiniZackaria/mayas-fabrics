@@ -5,7 +5,7 @@ import { useCaptcha } from '../../components/auth/Captcha'
 import { Done, GoogleButton, PasswordField, Problem, StrengthMeter } from '../../components/auth/parts'
 import {
   AuthProblem, endRecovery, finishAuthRedirect, finishPasswordReset, getUser, inRecovery, isDemo, LinkProblem, mfaLevel,
-  rememberNext, resendConfirmation, verifyMfa, type LinkTrouble,
+  rememberNext, resendConfirmation, verifyAnyMfa, type LinkTrouble,
 } from '../../lib/db'
 import { leakCount, passwordProblem } from '../../lib/password'
 import { safeNext } from '../../lib/safeNext'
@@ -137,7 +137,7 @@ export function AuthCallback() {
 export function ResetPassword() {
   const { user, userReady } = useShop()
   const [state, setState] = useState<'checking' | 'code' | 'form' | 'done' | 'ended'>('checking')
-  const [factor, setFactor] = useState(''), [code, setCode] = useState('')
+  const [code, setCode] = useState('')
   const [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   useTitle('Choose a new password')
   useEffect(() => {
@@ -146,13 +146,13 @@ export function ResetPassword() {
     if (state !== 'checking') return
     // With an authenticator app on the account, the code comes first.
     mfaLevel().then((m) => {
-      if (m.next === 'aal2' && m.current !== 'aal2' && m.factors[0]) { setFactor(m.factors[0].id); setState('code') } else setState('form')
+      if (m.next === 'aal2' && m.current !== 'aal2' && m.factors.length) setState('code'); else setState('form')
     }, () => setState('form'))
   }, [user, userReady, state])
 
   const sendCode = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError('')
-    try { await verifyMfa(factor, code); setState('form') } catch (x) { setError((x as Error).message) }
+    try { await verifyAnyMfa(code); setState('form') } catch (x) { setError((x as Error).message) }
     setBusy(false)
   }
   const save = async (e: FormEvent) => {
