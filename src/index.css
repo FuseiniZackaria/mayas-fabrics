@@ -1,0 +1,89 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-display: 'Yeseva One', Georgia, serif;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --color-navy: #092660;
+  --color-ink: #14213d;
+  --color-soft: #55617d;
+  --color-mist: #eef2f9;
+  --color-line: #d5ddeb;
+  --color-orange: #e97d32;
+  --color-lace: #a94c10;
+  --color-gold: #f7b733;
+  --color-leaf: #17703a;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply font-display text-navy; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-orange); outline-offset: 3px; border-radius: 3px; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[1320px] px-5 sm:px-8; }
+  .btn, .btn-main, .btn-line, .btn-sun { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-6 py-3 text-center font-semibold transition-colors disabled:opacity-50; }
+  .btn-main { @apply bg-navy text-white hover:bg-[#123a8c]; }
+  .btn-line { @apply border-2 border-navy text-navy hover:bg-navy hover:text-white; }
+  .btn-sun { @apply bg-orange text-navy hover:bg-gold; }
+  .btn, .btn-main, .btn-line, .btn-sun { @apply rounded-full; }
+  .pill { @apply min-h-11 px-3 py-2 text-[.95rem]; }
+  .cards { @apply grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5; }
+  .card { @apply rounded-[1.4rem] border border-line bg-white transition-shadow hover:border-transparent hover:shadow-[0_14px_34px_rgb(9_38_96/0.18)]; }
+  .link { @apply font-semibold text-navy underline decoration-orange decoration-2 underline-offset-4 hover:decoration-navy; }
+  .field { @apply block w-full rounded-md border border-[#8d9ab4] bg-white px-3.5 py-3 text-base text-ink placeholder:text-soft; }
+  .label { @apply mb-1.5 block font-semibold text-navy; }
+}
+
+/* The kente strip from the logo's lettering */
+.kente {
+  height: 8px;
+  background:
+    repeating-linear-gradient(90deg, #17191f 0 6px, transparent 6px 12px) 0 0 / 48px 4px no-repeat,
+    repeating-linear-gradient(90deg, #e3261f 0 24px, #f7b733 24px 36px, #17703a 36px 60px, #f7b733 60px 72px, #17191f 72px 78px, #f7b733 78px 84px, #17191f 84px 90px, #e97d32 90px 108px);
+}
+
+/* Lace trim, drawn from the scallops in the logo. Sits on the lower edge of a section. */
+.lace {
+  height: 30px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='30'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M0 2h44M0 6.5h44'/%3E%3Cpath d='M1 7a21 21 0 0 0 42 0'/%3E%3Cpath d='M6 7a16 16 0 0 0 32 0' stroke-width='1.4'/%3E%3Ccircle cx='22' cy='13' r='4.6'/%3E%3Cpath d='M22 17.6V23M17.8 15.5 14 19.6M26.2 15.5l3.8 4.1M17.4 12.4 12 13M26.6 12.4l5.4.6' stroke-width='1.4'/%3E%3C/g%3E%3Ccircle cx='22' cy='13' r='1.6'/%3E%3C/svg%3E") repeat-x top center / 44px 30px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='30'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M0 2h44M0 6.5h44'/%3E%3Cpath d='M1 7a21 21 0 0 0 42 0'/%3E%3Cpath d='M6 7a16 16 0 0 0 32 0' stroke-width='1.4'/%3E%3Ccircle cx='22' cy='13' r='4.6'/%3E%3Cpath d='M22 17.6V23M17.8 15.5 14 19.6M26.2 15.5l3.8 4.1M17.4 12.4 12 13M26.6 12.4l5.4.6' stroke-width='1.4'/%3E%3C/g%3E%3Ccircle cx='22' cy='13' r='1.6'/%3E%3C/svg%3E") repeat-x top center / 44px 30px;
+}
+
+/* Cards lean towards the pointer, with the photo lifted off the card */
+.tilt { perspective: 900px; }
+.tilt > .card { transition: transform .35s ease-out, box-shadow .2s; }
+.tilt.live > .card { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition-duration: .08s; }
+
+/* The heart jumps when it is picked */
+@media (prefers-reduced-motion: no-preference) { .pop svg { animation: pop .35s cubic-bezier(.3, 1.8, .5, 1); } }
+@keyframes pop { from { transform: scale(.4) } }
+
+@media (prefers-reduced-motion: no-preference) { .walk-text { animation: walk-text .45s ease-out; } }
+/* A phone is too narrow for the whole shop sign, so read along it from left to right. */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) { .sign-pan { animation: sign-pan 6s ease-in-out infinite alternate; } }
+@keyframes sign-pan { from { object-position: 14% 50% } to { object-position: 88% 50% } }
+@keyframes walk-text { from { opacity: 0; transform: translateY(14px) } }
+
+/* Category panels fold open like cloth as they scroll into view */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .unfold { perspective: 1400px; }
+    .unfold > * { transform-origin: 50% 0; animation: unfold linear both; animation-timeline: view(); animation-range: entry 0% entry 85%; }
+  }
+}
+@keyframes unfold { from { transform: rotateX(-58deg) } to { transform: none } }
+
+dialog { margin: auto; }
+dialog::backdrop { background: rgb(9 38 96 / .5); }
+.cart { margin: 0 0 0 auto; height: 100dvh; max-height: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .cart[open] { animation: slide .28s cubic-bezier(.2, .8, .2, 1); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .tilt > .card { transform: none !important; } }
+@keyframes slide { from { transform: translateX(100%) } }
