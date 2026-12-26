@@ -1,0 +1,13 @@
+// Lets the tests load the /api files, which import each other as ".js" (as Vercel needs) while the files are ".ts".
+import { register } from 'node:module'
+
+register('data:text/javascript,' + encodeURIComponent(`
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+export async function resolve(spec, ctx, next) {
+  if (spec.endsWith('.js') && (spec.startsWith('./') || spec.startsWith('../')) && ctx.parentURL?.startsWith('file:')) {
+    const ts = new URL(spec.replace(/\\.js$/, '.ts'), ctx.parentURL)
+    if (existsSync(fileURLToPath(ts))) return next(ts.href, ctx)
+  }
+  return next(spec, ctx)
+}`))
