@@ -11,7 +11,7 @@ const shopMenu = [
     name: 'Fabrics',
     links: [
       ['/shop?group=fabric', 'All fabrics', 'Every lace, print and material'],
-      ['/fabrics/women', 'Women', 'Close-ups, draped on a mannequin'],
+      ['/fabrics/women', 'Women', 'Close-ups, on the hanger'],
       ['/fabrics/men', 'Men', 'Suiting, brocade and prints'],
       ['/shop?group=lace', 'Lace', 'Beaded, cord, Chantilly and more'],
       ['/shop?category=African+prints', 'African print', 'Bold wax prints by the yard'],

@@ -3,13 +3,13 @@ import { Link, useParams } from 'react-router-dom'
 import BuyBox from '../components/BuyBox'
 import Showcase3D from '../components/Showcase3D'
 import Facts from '../components/Facts'
-import Mannequin from '../components/Mannequin'
+import Hanger from '../components/Hanger'
 import Heart from '../components/Heart'
 import { Rating } from '../components/Stars'
 import Reviews from '../components/Reviews'
 import Price from '../components/Price'
 import ProductCard from '../components/ProductCard'
-import { fabricsOf, formFor, isFabric } from '../lib/fabrics'
+import { fabricsOf, isFabric } from '../lib/fabrics'
 import { scentOf } from '../lib/scents'
 import { useShop } from '../lib/shop'
 import { nextDelivery, useTitle, waLink } from '../lib/util'
@@ -48,7 +48,7 @@ export default function ProductPage() {
           <div className="relative aspect-square overflow-hidden rounded-3xl bg-mist">
             {view === '3d' && scent ? <Showcase3D scent={scent} className="h-full w-full" />
               : view === '3d'
-              ? <Mannequin who={formFor(p, s)} fabrics={cloths} wear={option ? cloths.findIndex((c) => c.name === option) : undefined} onPick={(i) => p.options.some((o) => o.name === cloths[i].name) && setOption(cloths[i].name)} fallback={image} className="h-full w-full" />
+              ? <Hanger fabrics={cloths} wear={option ? cloths.findIndex((c) => c.name === option) : undefined} onPick={(i) => p.options.some((o) => o.name === cloths[i].name) && setOption(cloths[i].name)} fallback={image} className="h-full w-full" />
               : <img src={image} alt={`${p.name}${option ? `, ${option}` : ''}`} className="h-full w-full object-cover" />}
             <Heart p={p} className="absolute top-3 right-3 z-10" />
           </div>
@@ -60,7 +60,7 @@ export default function ProductPage() {
           {pics.length > 1 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {pics.map((src, i) => (
-                <button key={src} aria-label={src === p.display ? 'On the mannequin' : `Photo ${i + 1}`} aria-pressed={view === 'photo' && image === src} onClick={() => { setView('photo'); setPic(i); setOption(p.options.find((o) => o.image === src)?.name ?? null) }}
+                <button key={src} aria-label={src === p.display ? 'On the hanger' : `Photo ${i + 1}`} aria-pressed={view === 'photo' && image === src} onClick={() => { setView('photo'); setPic(i); setOption(p.options.find((o) => o.image === src)?.name ?? null) }}
                   className={`h-14 w-14 overflow-hidden rounded-full border-2 ${view === 'photo' && image === src ? 'border-orange' : 'border-transparent'}`}><img src={src} alt="" className="h-full w-full object-cover" /></button>
               ))}
             </div>

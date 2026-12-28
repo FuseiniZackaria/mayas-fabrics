@@ -54,7 +54,7 @@ export default function ShopDetails() {
       </section>
       <section>
         <h2 className="text-2xl">Women and men</h2>
-        <p className="mt-1 text-soft">Tick where each category shows when a shopper taps a mannequin.</p>
+        <p className="mt-1 text-soft">Tick where each category shows when a shopper taps a hanger.</p>
         <ul className="mt-4 divide-y divide-line">
           {cats.split('\n').map((c) => c.trim()).filter((c) => c && !FRAGRANCE.includes(c)).map((c) => (
             <li key={c} className="flex flex-wrap items-center gap-x-6 py-1"><span className="w-56">{c}</span>

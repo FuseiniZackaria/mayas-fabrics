@@ -49,7 +49,7 @@ If it stays on "Waiting for payment", read the note on the order in `/admin/orde
 | What | Where |
 | --- | --- |
 | Starting products and shop details | `src/lib/seed.ts` (after Supabase is on, use `/admin`) |
-| 3D mannequins, perfume, diffusers and room sprays | `src/three` |
+| 3D hangers, perfume, diffusers and room sprays | `src/three` |
 | Shop pages | `src/pages` |
 | Owner pages | `src/pages/admin` |
 | Hubtel payments | `api` |

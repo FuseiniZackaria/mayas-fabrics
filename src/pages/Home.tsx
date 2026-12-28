@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import HeroVideo from '../components/HeroVideo'
-import Mannequins from '../components/Mannequins'
+import Hangers from '../components/Hangers'
 import ProductCard from '../components/ProductCard'
 import LoopVideo from '../components/LoopVideo'
 import Scents from '../components/Scents'
@@ -38,11 +38,11 @@ export default function Home() {
         </div>
       </section>
 
-      <Mannequins />
+      <Hangers />
 
       <section aria-labelledby="cats" className="wrap pt-16">
         <h2 id="cats" className="max-w-xl text-4xl leading-tight sm:text-5xl">Start with what you are sewing</h2>
-        <p className="mt-3 max-w-xl text-lg">Every fabric we sell, on the mannequin and folded.</p>
+        <p className="mt-3 max-w-xl text-lg">Every fabric we sell, on the hanger and folded.</p>
         <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-5">
           {tiles.map((t) => (
             <li key={t.name} className="unfold">

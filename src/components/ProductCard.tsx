@@ -36,7 +36,7 @@ export default function ProductCard({ p }: { p: Product }) {
           {pics.length > 1 && (
             <div className="relative z-10 -mx-1 mb-1.5 flex" role="group" aria-label={`Photos of ${p.name}`}>
               {pics.slice(0, 5).map((src, i) => (
-                <button key={src} type="button" aria-label={i === 0 && p.display ? 'On the mannequin' : `Photo ${i + 1}`} aria-pressed={i === pic} onClick={() => setPic(i)} className="min-w-0 max-w-10 flex-1 p-1">
+                <button key={src} type="button" aria-label={i === 0 && p.display ? 'On the hanger' : `Photo ${i + 1}`} aria-pressed={i === pic} onClick={() => setPic(i)} className="min-w-0 max-w-10 flex-1 p-1">
                   <img src={src} alt="" loading="lazy" className={`aspect-square w-full rounded-full object-cover ring-2 ${i === pic ? 'ring-orange' : 'ring-line'}`} />
                 </button>
               ))}

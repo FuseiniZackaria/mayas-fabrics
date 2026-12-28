@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { deleteProduct, saveProduct, uploadPhoto } from '../../lib/db'
 import { useShop } from '../../lib/shop'
 import type { Product, ProductOption } from '../../lib/types'
-import { fabricsOf, formFor, isFabric } from '../../lib/fabrics'
+import { fabricsOf, isFabric } from '../../lib/fabrics'
 import { slugify } from '../../lib/util'
 
 const blank = (category: string): Product => ({ id: crypto.randomUUID(), slug: '', name: '', category, type: '', description: '', price: null, was_price: null, unit: 'yard', min_qty: 1, stock: null, options: [], images: [], display: '', sample: false, featured: false, published: true, created_at: new Date().toISOString() })
@@ -32,17 +32,17 @@ export default function ProductForm() {
     try { const urls: string[] = []; for (const f of files) urls.push(await uploadPhoto(f, brighten)); then(urls) } catch (e) { setError((e as Error).message) }
     setBusy('')
   }
-  /** Drapes this product on the 3D mannequin and saves the picture. */
+  /** Hangs this product on the 3D hanger and saves the picture. */
   const dress = async () => {
     const list = fabricsOf(p)
     if (!list.length) return setError('Add a photo of the fabric first.')
     setBusy('Making the picture…'); setError('')
     try {
-      const { mannequinPicture } = await import('../../three/still')
-      const pic = await mannequinPicture(formFor(p, settings), list)
-      const url = await uploadPhoto(new File([pic], 'mannequin.jpg', { type: 'image/jpeg' }), false)
+      const { hangerPicture } = await import('../../three/still')
+      const pic = await hangerPicture(list)
+      const url = await uploadPhoto(new File([pic], 'hanger.jpg', { type: 'image/jpeg' }), false)
       set({ display: url })
-    } catch { setError('The mannequin picture could not be made on this device. The product will use its first photo.') }
+    } catch { setError('The hanger picture could not be made on this device. The product will use its first photo.') }
     setBusy('')
   }
   const submit = async (e: FormEvent) => {
@@ -83,11 +83,11 @@ export default function ProductForm() {
 
       {isFabric(p) && (
         <section className="mt-10">
-          <h2 className="text-2xl">Mannequin picture</h2>
-          <p className="mt-1 text-soft">Drapes your photos on the mannequin. Shoppers see it first, before the photos. A clear photo of one fabric, filling the frame, works best.</p>
+          <h2 className="text-2xl">Hanger picture</h2>
+          <p className="mt-1 text-soft">Hangs your fabric photo on a wooden hanger. Shoppers see it first, before the photos. A clear photo of one fabric, filling the frame, works best.</p>
           <div className="mt-4 flex flex-wrap items-center gap-5">
-            {p.display && <img src={p.display} alt="Mannequin picture" className="h-32 w-32 rounded-sm object-cover" />}
-            <button type="button" disabled={!!busy} onClick={dress} className="btn-line">{p.display ? 'Make it again' : 'Make mannequin picture'}</button>
+            {p.display && <img src={p.display} alt="Hanger picture" className="h-32 w-32 rounded-sm object-cover" />}
+            <button type="button" disabled={!!busy} onClick={dress} className="btn-line">{p.display ? 'Make it again' : 'Make hanger picture'}</button>
             {p.display && <button type="button" onClick={() => set({ display: '' })} className="underline">Remove</button>}
           </div>
         </section>

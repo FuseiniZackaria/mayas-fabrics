@@ -25,7 +25,7 @@ export interface Product {
   stock: number | null
   options: ProductOption[]
   images: string[]
-  /** Picture of the mannequin wearing it. Empty means use the first photo. */
+  /** Picture of it on the hanger. Empty means use the first photo. */
   display: string
   /** True while the price or stock is only a placeholder the owner has not confirmed */
   sample: boolean

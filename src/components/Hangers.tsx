@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { fabricsOf, isFabric } from '../lib/fabrics'
 import { useShop } from '../lib/shop'
-import Mannequin from './Mannequin'
+import Hanger from './Hanger'
 
 /** The mix of fabrics on the two big displays: product address and which colour or design to show */
 const looks = {
@@ -17,7 +17,7 @@ function Display({ who }: { who: 'women' | 'men' }) {
   const list = useMemo(() => {
     const chosen = looks[who].flatMap(([slug, n]) => {
       const p = products.find((x) => x.slug === slug && x.published), f = p && fabricsOf(p)[n]
-      return p && f ? [{ slug: p.slug, f: { ...f, gloss: undefined, name: f.name === p.name ? p.name : `${p.name}, ${f.name}` } }] : []
+      return p && f ? [{ slug: p.slug, f: { ...f, name: f.name === p.name ? p.name : `${p.name}, ${f.name}` } }] : []
     })
     if (chosen.length) return chosen
     // The owner has replaced the starting products, so use whatever she has now.
@@ -28,7 +28,7 @@ function Display({ who }: { who: 'women' | 'men' }) {
   const to = (i: number) => `/fabrics/${who}?fabric=${list[i]?.slug ?? ''}`
   return (
     <div>
-      <Mannequin who={who} fabrics={fabrics} onWear={setNow} onPick={(i) => go(to(i))} fallback="/images/shop.webp" className="h-[360px] w-full rounded-3xl sm:h-[420px]" />
+      <Hanger fabrics={fabrics} onWear={setNow} onPick={(i) => go(to(i))} fallback="/images/shop.webp" className="h-[360px] w-full rounded-3xl sm:h-[420px]" />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-2xl">{who === 'women' ? 'Women' : 'Men'}</h3>
@@ -40,12 +40,12 @@ function Display({ who }: { who: 'women' | 'men' }) {
   )
 }
 
-export default function Mannequins() {
+export default function Hangers() {
   return (
-    <section aria-labelledby="worn" className="overflow-hidden bg-mist pt-14 pb-14">
+    <section aria-labelledby="hung" className="overflow-hidden bg-mist pt-14 pb-14">
       <div className="wrap max-w-6xl">
-        <h2 id="worn" className="text-4xl leading-tight sm:text-5xl">See it draped, then see it close</h2>
-        <p className="mt-3 max-w-xl text-lg">Tap a mannequin or a folded fabric to open close-up pictures.</p>
+        <h2 id="hung" className="text-4xl leading-tight sm:text-5xl">See it draped, then see it close</h2>
+        <p className="mt-3 max-w-xl text-lg">Tap a hanger or a folded fabric to open close-up pictures.</p>
         <div className="mt-7 grid gap-10 md:grid-cols-2 md:gap-8"><Display who="women" /><Display who="men" /></div>
       </div>
     </section>

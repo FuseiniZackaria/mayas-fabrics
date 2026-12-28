@@ -38,7 +38,7 @@ function Row({ p, open }: { p: Product; open: (src: string) => void }) {
 
 function shotsOf(p: Product): Shot[] {
   const all = [...new Set([...(p.display ? [p.display] : []), ...p.images, ...p.options.flatMap((o) => (o.image ? [o.image] : []))])]
-  return all.map((src) => ({ src, p, label: p.options.find((o) => o.image === src)?.name ?? (src === p.display ? 'On the mannequin' : '') }))
+  return all.map((src) => ({ src, p, label: p.options.find((o) => o.image === src)?.name ?? (src === p.display ? 'On the hanger' : '') }))
 }
 
 /** Full-screen photo. Tap to zoom, then scroll or drag around the weave. */

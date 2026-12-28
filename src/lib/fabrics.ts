@@ -1,7 +1,7 @@
 import { FRAGRANCE } from './seed.ts'
-import type { Product, Settings } from './types.ts'
+import type { Product } from './types.ts'
 
-/** What the 3D mannequin needs to know about one length of cloth */
+/** What the 3D hanger needs to know about one length of cloth */
 export interface Fabric {
   name: string
   /** Photo of the fabric */
@@ -9,14 +9,23 @@ export interface Fabric {
   /** Colour. On its own it makes plain cloth; with a photo it re-colours the weave. */
   hex?: string
   gloss?: boolean
+  /** How it hangs: heavy cloth has fewer folds. Left out means an ordinary print. */
+  hang?: 'print' | 'lace' | 'satin' | 'suiting'
 }
 
 export const isFabric = (p: Product) => !FRAGRANCE.includes(p.category)
 export const choiceWord = (p: Product) => (p.options.some((o) => o.hex) ? 'colour' : isFabric(p) ? 'design' : 'scent')
-export const formFor = (p: Product, s: Settings): 'women' | 'men' => (s.men_categories.includes(p.category) && !s.women_categories.includes(p.category) ? 'men' : 'women')
 
-/** Every colour or design of a product, ready to drape on the mannequin. */
+/** Every colour or design of a product, ready to hang. */
 export function fabricsOf(p: Product): Fabric[] {
+  const hang = hangOf(p)
+  return clothsOf(p).map((f) => ({ ...f, hang }))
+}
+const hangOf = (p: Product): Fabric['hang'] => {
+  const words = `${p.type} ${p.category} ${p.name}`
+  return /lace|mesh/i.test(p.type) || /lace/i.test(p.category) ? 'lace' : /satin|crepe|mikado/i.test(words) ? 'satin' : /suit|tweed|men['’]?s/i.test(words) ? 'suiting' : 'print'
+}
+function clothsOf(p: Product): Fabric[] {
   const plain = /satin|crepe|mikado/i.test(p.type), gloss = /satin|mikado/i.test(p.type)
   if (p.options.length) {
     const base = p.options.find((o) => o.image)?.image ?? p.images[0]
