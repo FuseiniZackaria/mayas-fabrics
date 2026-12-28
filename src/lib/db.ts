@@ -3,7 +3,7 @@ import type { LogEntry, Order, OrderInput, Product, Review, Settings, TeamMember
 import { defaultSettings, REPLACED, seedProducts } from './seed'
 import { priceOrder } from './pricing'
 import { safeNext } from './safeNext'
-import { tryEachFactor } from './mfa'
+import { mfaMessage, oneAtATime, tryEachFactor } from './mfa'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -157,6 +157,8 @@ function problem(e: { message?: string; status?: number; code?: string } | null)
   if (code === 'reauthentication_needed' || code === 'reauthentication_not_valid') return new AuthProblem('That code did not work. Ask for a new one.', 'reauth')
   if (code === 'insufficient_aal') return new AuthProblem('Enter the code from your authenticator app first.', 'aal')
   if (code === 'mfa_verification_failed' || code === 'mfa_challenge_expired') return new AuthProblem('That code did not work. Check the time on your phone and try the newest code.', 'mfa')
+  const mfa = mfaMessage(code)
+  if (mfa) return new AuthProblem(mfa, code)
   if (code === 'invalid_credentials') return new AuthProblem('That email and password do not match.', 'invalid')
   return new AuthProblem('Something went wrong. Try again in a minute.', code)
 }
@@ -289,7 +291,7 @@ export async function verifyAnyMfa(code: string) {
 }
 
 /** Starts adding an authenticator app. Returns the QR code (an SVG image) and the key to type in by hand. */
-export async function startMfaSetup(name: string): Promise<{ id: string; qr: string; secret: string }> {
+export const startMfaSetup = oneAtATime(async (name: string): Promise<{ id: string; qr: string; secret: string }> => {
   if (!supabase) throw new Error('Not available in demo mode.')
   // Clear half-finished attempts first, so the name can be used again.
   const { data: f } = await supabase.auth.mfa.listFactors()
@@ -297,7 +299,7 @@ export async function startMfaSetup(name: string): Promise<{ id: string; qr: str
   const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `${name} ${new Date().toISOString().slice(0, 16)}` })
   if (error || !data) throw problem(error)
   return { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret }
-}
+})
 
 export async function removeMfa(factorId: string) {
   if (!supabase) return
