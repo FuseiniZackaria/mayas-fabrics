@@ -9,7 +9,7 @@ import { useShop } from '../lib/shop'
 import { dayNames, listWords, nextDelivery, useTitle, waLink } from '../lib/util'
 
 /** Category pictures where another product shows the range better than the first one */
-const coverFor: Record<string, string> = { 'Coloured beaded lace': '/images/worn/royal-purple-beaded-lace.webp' }
+const coverFor: Record<string, string> = { 'White beaded lace': '/images/worn/white-floral-bridal-lace.webp', 'Coloured beaded lace': '/images/worn/royal-purple-beaded-lace.webp' }
 
 export default function Home() {
   useTitle('')

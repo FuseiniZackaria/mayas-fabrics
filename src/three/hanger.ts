@@ -17,7 +17,6 @@ const CROPS: Record<string, { x: number; y: number; w: number; h: number; tilt: 
   '/images/print-stripe.webp': { x: 0.5, y: 0.2, w: 0.978, h: 0.333, tilt: 0 },
   '/images/print-blue.webp': { x: 0.444, y: 0.178, w: 0.844, h: 0.2, tilt: 8 },
   '/images/print-violet.webp': { x: 0.5, y: 0.227, w: 0.978, h: 0.204, tilt: 0 },
-  '/images/cotton-bw.webp': { x: 0.5, y: 0.544, w: 0.84, h: 0.29, tilt: -9, size: 0.33 },
   '/images/lace-black.webp': { x: 0.605, y: 0.645, w: 0.545, h: 0.84, tilt: 0 },
   '/images/chantilly-tiedye.webp': { x: 0.4, y: 0.533, w: 0.38, h: 1.02, tilt: 0 },
   '/images/chantilly-beaded-peach.webp': { x: 0.535, y: 0.63, w: 0.69, h: 1, tilt: 0 },

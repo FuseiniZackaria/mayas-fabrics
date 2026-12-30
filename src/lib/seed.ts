@@ -72,8 +72,9 @@ const rows: Row[] = [
     description: 'Lilac crystals, plum beads and antique-gold sequins in a sunburst pattern.' },
   { slug: 'champagne-crystal-lace', name: 'Champagne pearl and crystal lace', category: 'Coloured beaded lace', type: 'Crystal lace', images: ['beaded-champagne'],
     description: 'Clusters of champagne pearls, cut crystals and silver sequins on nude net.' },
-  { slug: 'black-and-white-cotton-lace', name: 'Black and white cotton lace', category: 'Black & white lace', type: 'Cotton black & white lace', images: ['cotton-bw'],
-    description: 'White cotton lace with black embroidery. Several patterns are in the shop, so ask us for close-up photos before you choose.' },
+  { slug: 'black-and-white-cotton-lace', name: 'Black and white cotton lace', category: 'Black & white lace', type: 'Cotton black & white lace', images: ['cotton-bw', 'cotton-bw-cross', 'cotton-bw-flower'],
+    description: 'Open white lace with bold black motifs. Pick a design here, or ask for photos of the others in the shop.',
+    options: [{ name: 'Swirls', image: img('cotton-bw') }, { name: 'Four-petal crosses', image: img('cotton-bw-cross') }, { name: 'Black flowers', image: img('cotton-bw-flower') }] },
   { slug: 'black-lace', name: 'Black lace', category: 'Black lace', type: 'Cord lace, black', images: ['lace-black'],
     description: 'Black lace in a range of patterns. Message us and we will send close-up photos of what is on the shelf.' },
   { slug: 'white-cord-lace-waves', name: 'White cord lace, waves', category: 'Cord lace', type: 'Cord lace, white', images: ['cord-ribbon'], price: 100, unit: 'yard', featured: true,
@@ -305,10 +306,38 @@ const ids = rows.map((r) => {
   return n < 29 ? n : n === 29 ? 31 : n + 3
 })
 
-export const seedProducts: Product[] = rows.map((r, i) => ({
+/** Fabrics photographed in the shop in December 2026. They keep their own numbers, from 501, so the products above keep theirs. */
+const arrivals: Row[] = [
+  { slug: 'lilac-gold-beaded-lace', name: 'Lilac and gold beaded lace', category: 'Coloured beaded lace', type: 'Coloured bridal beaded lace', images: ['beaded-lilac-gold', 'beaded-lilac-gold-drape'], featured: true,
+    description: 'Lilac pearls and sequins fan out from beaded flowers, outlined in gold beads on soft net.' },
+  { slug: 'lime-beaded-lace', name: 'Lime green beaded lace', category: 'Coloured beaded lace', type: 'Coloured bridal beaded lace', images: ['beaded-lime'], featured: true,
+    description: 'Long pale green beads and small lime pearls in a mirrored pattern that opens like wings.' },
+  { slug: 'red-fringe-beaded-lace', name: 'Red beaded lace with fringe', category: 'Coloured beaded lace', type: 'Coloured bridal beaded lace', images: ['beaded-red-fringe'], featured: true,
+    description: 'Red pearls and deep red glass beads in layered points, with beaded fringe that moves as you walk.' },
+  { slug: 'ivory-pearl-drop-lace', name: 'Ivory pearl drop lace', category: 'White beaded lace', type: 'Bridal lace', images: ['beaded-ivory-pearl'], featured: true,
+    description: 'Fine lines of clear beads ending in small pearls, falling like rain on ivory net.' },
+  { slug: 'red-beaded-lace', name: 'Red beaded lace', category: 'Coloured beaded lace', type: 'Coloured bridal beaded lace', images: ['beaded-red-bugle'],
+    description: 'Deep red glass beads, sequins and clusters of red pearls on red net, with a beaded border.' },
+  { slug: 'lime-pearl-sequin-lace', name: 'Lime pearl and sequin lace', category: 'Coloured beaded lace', type: 'Coloured bridal beaded lace', images: ['beaded-lime-pearl'],
+    description: 'Lime pearls and pale gold sequins in wide arches and points on green net.' },
+]
+
+const starting: Product[] = rows.map((r, i) => ({
   id: `00000000-0000-4000-8000-${String(ids[i]).padStart(12, '0')}`,
   slug: r.slug, name: r.name, category: r.category, type: r.type, description: r.description,
   price: r.price ?? placeholder[r.slug][0], unit: r.unit ?? 'yard', min_qty: 1, stock: placeholder[r.slug][1],
   options: r.options ?? [], images: r.images.map(img), display: FRAGRANCE.includes(r.category) ? '' : `/images/worn/${r.slug}.webp`, sample: true, featured: r.featured ?? false, published: true,
   created_at: new Date(Date.UTC(2026, 11, 24, 12, 0, 60 - i)).toISOString(),
 }))
+
+export const seedProducts: Product[] = [
+  // The price and stock are not known yet, so the shop shows "Price on request" until the owner fills them in.
+  ...arrivals.map((r, i): Product => ({
+    id: `00000000-0000-4000-8000-${String(501 + i).padStart(12, '0')}`,
+    slug: r.slug, name: r.name, category: r.category, type: r.type, description: r.description,
+    price: r.price ?? null, unit: r.unit ?? 'yard', min_qty: 1, stock: null,
+    options: r.options ?? [], images: r.images.map(img), display: `/images/worn/${r.slug}.webp`, sample: true, featured: r.featured ?? false, published: true,
+    created_at: new Date(Date.UTC(2026, 11, 30, 12, 0, 60 - i)).toISOString(),
+  })),
+  ...starting,
+]
