@@ -1,6 +1,7 @@
 import { createClient, type Session } from '@supabase/supabase-js'
 import type { LogEntry, Order, OrderInput, Product, Review, Settings, TeamMember, TeamRole, User } from './types'
 import { defaultSettings, REPLACED, seedProducts } from './seed'
+import type { Cost, Sale } from './figures'
 import { priceOrder } from './pricing'
 import { safeNext } from './safeNext'
 import { mfaMessage, oneAtATime, tryEachFactor } from './mfa'
@@ -28,7 +29,7 @@ const read = <T,>(k: string, fallback: T): T => {
 const write = (k: string, v: unknown) => {
   try { localStorage.setItem(k, JSON.stringify(v)) } catch { throw new Error('This browser is out of space for demo photos. Connect Supabase to upload more.') }
 }
-const K = { products: 'mf.products.v6', orders: 'mf.orders', settings: 'mf.settings', admin: 'mf.demo-admin', reviews: 'mf.reviews', user: 'mf.user', people: 'mf.people', favs: 'mf.favs.' }
+const K = { products: 'mf.products.v6', orders: 'mf.orders', settings: 'mf.settings', admin: 'mf.demo-admin', reviews: 'mf.reviews', costs: 'mf.costs', user: 'mf.user', people: 'mf.people', favs: 'mf.favs.' }
 
 function check<T>(r: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (r.error) throw new Error(r.error.message)
@@ -472,6 +473,39 @@ export async function deleteReview(id: string): Promise<void> {
 export async function getOrders(): Promise<Order[]> {
   if (!supabase) return read<Order[]>(K.orders, [])
   return check(await supabase.from('orders').select('id,ref,customer_name,phone,fulfilment,area,address,note,items,subtotal,delivery_fee,total,payment_method,payment_status,payment_note,status,created_at,needs_attention,hold_until,hold_ended_at').order('created_at', { ascending: false }).limit(300)) as Order[]
+}
+
+/** Cost prices, owner only. null means this database has no costs table yet (migration 0007 was not run). */
+export async function getCosts(): Promise<Cost[] | null> {
+  if (!supabase) return read<Cost[]>(K.costs, [])
+  const all: Cost[] = [], size = 500
+  for (;;) {
+    const r = await supabase.from('product_costs').select('product_id,since,cost').order('product_id').order('since').range(all.length, all.length + size - 1)
+    if (r.error && ['PGRST205', '42P01'].includes(r.error.code)) return null
+    const page = check(r) as Cost[]
+    all.push(...page)
+    if (page.length < size) return all
+  }
+}
+
+/** Sets a product's cost from today on. Older sales keep the cost they had. */
+export async function saveCost(product_id: string, cost: number | null) {
+  const row: Cost = { product_id, since: new Date().toISOString().slice(0, 10), cost }
+  if (!supabase) return write(K.costs, [...read<Cost[]>(K.costs, []).filter((c) => c.product_id !== product_id || c.since !== row.since), row])
+  const { error } = await supabase.from('product_costs').upsert(row)
+  if (error) throw new Error(error.code === '42501' ? 'Only the owner can change costs.' : 'The cost could not be saved. Try again.')
+}
+
+/** Every order placed between two dates, for the dashboard's figures. Read in pages, so a busy month is never cut short. */
+export async function getSales(from: string, to: string): Promise<Sale[]> {
+  if (!supabase) return read<Order[]>(K.orders, []).filter((o) => o.created_at >= from && o.created_at < to)
+  const all: Sale[] = [], size = 500
+  for (;;) {
+    const page = check(await supabase.from('orders').select('id,items,total,payment_status,status,created_at,hold_ended_at')
+      .gte('created_at', from).lt('created_at', to).order('created_at').order('id').range(all.length, all.length + size - 1)) as Sale[]
+    all.push(...page)
+    if (page.length < size) return all
+  }
 }
 
 /** Order changes go through a checked database function: staff move deliveries on, only the owner cancels or marks paid. */

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { deleteProduct, saveProduct, uploadPhoto } from '../../lib/db'
+import { deleteProduct, saveCost, saveProduct, uploadPhoto } from '../../lib/db'
 import { useShop } from '../../lib/shop'
 import type { Product, ProductOption } from '../../lib/types'
 import { fabricsOf, isFabric } from '../../lib/fabrics'
+import { costOn } from '../../lib/figures'
 import { slugify } from '../../lib/util'
+import { readCost, today, useCosts } from './costs'
 
 const blank = (category: string): Product => ({ id: crypto.randomUUID(), slug: '', name: '', category, type: '', description: '', price: null, was_price: null, unit: 'yard', min_qty: 1, stock: null, options: [], images: [], display: '', sample: false, featured: false, published: true, created_at: new Date().toISOString() })
 
@@ -16,6 +18,8 @@ export default function ProductForm() {
   const [p, setP] = useState<Product | null>(null)
   const [brighten, setBrighten] = useState(true)
   const [busy, setBusy] = useState(''), [error, setError] = useState('')
+  const { costs } = useCosts()
+  const [cost, setCost] = useState<string | null>(null) // null until the owner types in it
   const ask = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (loading) return
@@ -24,6 +28,7 @@ export default function ProductForm() {
   if (loading) return <p>Loading…</p>
   if (!p) return <p>That product was deleted. <Link className="link" to="/admin/products">Back to products</Link></p>
 
+  const oldCost = costOn((costs ?? []).filter((c) => c.product_id === p.id), today())
   const set = (patch: Partial<Product>) => setP((c) => ({ ...c!, ...patch }))
   const setOpt = (i: number, patch: Partial<ProductOption>) => setP((c) => ({ ...c!, options: c!.options.map((o, n) => (n === i ? { ...o, ...patch } : o)) }))
   const upload = async (files: FileList | null, then: (urls: string[]) => void) => {
@@ -50,11 +55,13 @@ export default function ProductForm() {
     const options = p.options.map((o) => ({ ...o, name: o.name.trim() })).filter((o) => o.name)
     if (new Set(options.map((o) => o.name)).size < options.length) return setError('Two options have the same name. Give each one its own name.')
     if (!p.images.length) return setError('Add at least one photo.')
+    const newCost = cost === null ? oldCost : readCost(cost)
+    if (newCost === undefined) return setError('Type the cost as an amount, or leave it empty.')
     setBusy('Saving…'); setError('')
     // The web address is set once, so links customers have saved keep working.
     let slug = p.slug || slugify(p.name) || p.id.slice(0, 8)
     if (!p.slug && products.some((x) => x.slug === slug)) slug += `-${p.id.slice(0, 4)}`
-    try { await saveProduct({ ...p, sample: false, slug, name: p.name.trim(), options }); await reload(); go('/admin/products') } catch (x) { setError((x as Error).message); setBusy('') }
+    try { await saveProduct({ ...p, sample: false, slug, name: p.name.trim(), options }); if (newCost !== oldCost) await saveCost(p.id, newCost); await reload(); go('/admin/products') } catch (x) { setError((x as Error).message); setBusy('') }
   }
   const num = (v: string) => (v === '' ? null : Number(v))
   const cats = [...new Set([...settings.categories, p.category])]
@@ -100,6 +107,7 @@ export default function ProductForm() {
         <label className="md:col-span-2"><span className="label">Description</span><textarea rows={3} maxLength={800} value={p.description} onChange={(e) => set({ description: e.target.value })} className="field" /></label>
         <label><span className="label">Price in GH₵</span><input type="number" min="0.01" step="0.01" value={p.price ?? ''} onChange={(e) => set({ price: num(e.target.value) })} className="field" /><span className="mt-1 block text-sm text-soft">Leave empty to show “Price on request”. Shoppers can still add it to their cart.</span></label>
         <label><span className="label">Old price in GH₵ (optional)</span><input type="number" min="0.01" step="0.01" value={p.was_price ?? ''} onChange={(e) => set({ was_price: num(e.target.value) })} className="field" /><span className="mt-1 block text-sm text-soft">For a real price drop only. It shows crossed out with the percent off.</span></label>
+        {costs && <label><span className="label">Your cost in GH₵ (private)</span><input type="number" min="0" step="0.01" value={cost ?? oldCost ?? ''} onChange={(e) => setCost(e.target.value)} className="field" /><span className="mt-1 block text-sm text-soft">What you pay for one yard or piece. Shoppers and staff never see it.</span></label>}
         <label><span className="label">Sold by the</span><select value={p.unit} onChange={(e) => set({ unit: e.target.value as Product['unit'] })} className="field"><option value="yard">Yard</option><option value="piece">Piece</option></select></label>
         <label><span className="label">Smallest order</span><input type="number" min="1" step="1" required value={p.min_qty} onChange={(e) => set({ min_qty: Math.max(1, Number(e.target.value)) })} className="field" /></label>
         <label><span className="label">In stock</span><input type="number" min="0" step="1" value={p.stock ?? ''} onChange={(e) => set({ stock: num(e.target.value) })} className="field" /><span className="mt-1 block text-sm text-soft">Leave empty if you are not counting it. 0 shows “Sold out”.</span></label>

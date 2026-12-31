@@ -5,14 +5,14 @@ import type { Order, OrderStatus, PaymentStatus } from '../../lib/types'
 import { money, plural } from '../../lib/util'
 import { useRole } from './Admin'
 
-const names: Record<OrderStatus, string> = { new: 'New', confirmed: 'Confirmed', ready: 'Ready to go', completed: 'Completed', cancelled: 'Cancelled' }
+export const statusNames: Record<OrderStatus, string> = { new: 'New', confirmed: 'Confirmed', ready: 'Ready to go', completed: 'Completed', cancelled: 'Cancelled' }
 const pays: Record<PaymentStatus, string> = { unpaid: 'Not paid', pending: 'Waiting for payment', paid: 'Paid', failed: 'Payment failed' }
 
 export default function Orders({ orders, error, reload }: { orders: Order[]; error: string; reload: () => Promise<void> }) {
   const shop = useShop()
   const owner = useRole() === 'owner'
   // Staff move deliveries on. Only the owner cancels, moves an order back to new, or marks a WhatsApp order paid.
-  const choices = (o: Order) => (Object.keys(names) as OrderStatus[]).filter((v) => v === o.status || owner || ['confirmed', 'ready', 'completed'].includes(v))
+  const choices = (o: Order) => (Object.keys(statusNames) as OrderStatus[]).filter((v) => v === o.status || owner || ['confirmed', 'ready', 'completed'].includes(v))
   const [show, setShow] = useState<'open' | 'done'>('open')
   const [err, setErr] = useState('')
   const open = (o: Order) => o.status !== 'completed' && o.status !== 'cancelled'
@@ -49,7 +49,7 @@ export default function Orders({ orders, error, reload }: { orders: Order[]; err
               </div>
             </div>
             <div className="mt-5 flex flex-wrap items-end gap-3">
-              <label><span className="label text-sm">Order status</span><select value={o.status} disabled={o.status === 'cancelled'} onChange={(e) => change(o, { status: e.target.value as OrderStatus })} className="field py-2">{choices(o).map((v) => <option key={v} value={v}>{names[v]}</option>)}</select></label>
+              <label><span className="label text-sm">Order status</span><select value={o.status} disabled={o.status === 'cancelled'} onChange={(e) => change(o, { status: e.target.value as OrderStatus })} className="field py-2">{choices(o).map((v) => <option key={v} value={v}>{statusNames[v]}</option>)}</select></label>
               {owner && o.payment_method === 'whatsapp' && o.payment_status !== 'paid' && o.status !== 'cancelled' && <button onClick={() => change(o, { payment_status: 'paid' })} className="btn-line min-h-11 py-2">Mark as paid</button>}
             </div>
           </li>

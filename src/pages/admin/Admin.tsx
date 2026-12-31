@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useCaptcha } from '../../components/auth/Captcha'
 import { PasswordField, Problem } from '../../components/auth/parts'
 import { getOrders, isDemo, mfaLevel, myRole, signIn, signOut, startMfaSetup, supabase, verifyAnyMfa, verifyMfa, type AuthProblem } from '../../lib/db'
 import type { Order, TeamRole } from '../../lib/types'
+import Overview from './Overview'
 import Products from './Products'
 import ProductForm from './ProductForm'
 import Orders from './Orders'
@@ -204,36 +205,51 @@ export default function Admin() {
   return <Shell role={role} fresh={fresh} attention={attention} orders={orders} ordersError={ordersError} loadOrders={loadOrders} leave={leave} timeout={timeout} />
 }
 
+const icons = {
+  dash: 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z',
+  orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  products: 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10',
+  ratings: 'M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.100 19.200 8 13.700 4 9.800 9.500 9z',
+  shop: 'M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6',
+  staff: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-3.500 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.800 3 5.500',
+  activity: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+  security: 'M12 3l8 3v6c0 4.500-3.200 7.500-8 9-4.800-1.500-8-4.500-8-9V6zM9 12l2 2 4-4'
+}
+const Icon = ({ d }: { d: string }) => <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+
 function Shell({ role, fresh, attention, orders, ordersError, loadOrders, leave, timeout }: {
   role: TeamRole; fresh: number; attention: number; orders: Order[]; ordersError: string
   loadOrders: () => Promise<void>; leave: () => Promise<void>; timeout: () => void
 }) {
   const idle = useIdle(timeout)
   const owner = role === 'owner'
-  const tab = ({ isActive }: { isActive: boolean }) => `flex items-center justify-between gap-3 rounded-md px-4 py-3 font-semibold whitespace-nowrap ${isActive ? 'bg-white text-navy' : 'text-white hover:bg-white/10'}`
+  const home = /^\/admin\/?$/.test(useLocation().pathname)
+  const tab = ({ isActive }: { isActive: boolean }) => `flex items-center gap-3 rounded-md px-4 py-3 font-semibold whitespace-nowrap ${isActive ? 'bg-white text-navy' : 'text-white hover:bg-white/10'}`
   return (
     <RoleCtx.Provider value={role}>
-      <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
-        <aside className="bg-navy text-white lg:sticky lg:top-0 lg:h-dvh">
+      <div className="min-h-dvh bg-navy lg:grid lg:grid-cols-[240px_1fr]">
+        <aside className="bg-board text-white lg:sticky lg:top-0 lg:h-dvh">
           <div className="kente" />
           <nav aria-label="Shop manager" className="flex items-center gap-2 overflow-x-auto p-3 lg:h-[calc(100%-8px)] lg:flex-col lg:items-stretch lg:p-5">
             <img src="/images/logo-light.webp" alt="Maya's Fabrics" className="mb-2 hidden h-24 self-start object-contain lg:block" />
             <p className="mb-4 hidden px-4 text-sm text-white/70 lg:block">Signed in as {owner ? 'owner' : 'staff'}</p>
-            <NavLink to="/admin/orders" className={tab}>Orders {(fresh > 0 || attention > 0) && <span className="rounded-full bg-orange px-2 text-sm text-navy" aria-label={`${fresh} new${attention ? `, ${attention} need attention` : ''}`}>{fresh + attention}</span>}</NavLink>
-            <NavLink to="/admin/products" className={tab}>Products</NavLink>
-            {owner && <NavLink to="/admin/ratings" className={tab}>Ratings</NavLink>}
-            {owner && <NavLink to="/admin/details" className={tab}>Shop details</NavLink>}
-            {owner && <NavLink to="/admin/staff" className={tab}>Staff</NavLink>}
-            {owner && <NavLink to="/admin/activity" className={tab}>Activity</NavLink>}
-            <NavLink to="/admin/security" className={tab}>Your security</NavLink>
+            {owner && <NavLink to="/admin" end className={tab}><Icon d={icons.dash} />Dashboard</NavLink>}
+            <NavLink to="/admin/orders" className={tab}><Icon d={icons.orders} />Orders {(fresh > 0 || attention > 0) && <span className="ml-auto rounded-full bg-orange px-2 text-sm text-navy" aria-label={`${fresh} new${attention ? `, ${attention} need attention` : ''}`}>{fresh + attention}</span>}</NavLink>
+            <NavLink to="/admin/products" className={tab}><Icon d={icons.products} />Products</NavLink>
+            {owner && <NavLink to="/admin/ratings" className={tab}><Icon d={icons.ratings} />Ratings</NavLink>}
+            {owner && <NavLink to="/admin/details" className={tab}><Icon d={icons.shop} />Shop details</NavLink>}
+            {owner && <NavLink to="/admin/staff" className={tab}><Icon d={icons.staff} />Staff</NavLink>}
+            {owner && <NavLink to="/admin/activity" className={tab}><Icon d={icons.activity} />Activity</NavLink>}
+            <NavLink to="/admin/security" className={tab}><Icon d={icons.security} />Your security</NavLink>
             <a href="/" target="_blank" rel="noreferrer" className="px-4 py-3 whitespace-nowrap underline underline-offset-4 lg:mt-auto">View shop</a>
             <button onClick={() => void leave()} className="px-4 py-3 text-left whitespace-nowrap underline underline-offset-4">Sign out</button>
           </nav>
         </aside>
-        <main className="min-w-0 p-5 sm:p-8 lg:p-10">
-          {isDemo && <p className="mb-6 rounded-md bg-gold/40 px-4 py-3">Demo mode: changes are saved in this browser only. Connect Supabase to make them live.</p>}
+        <main className="min-w-0 p-3 sm:p-5">
+          {isDemo && <p className="mb-3 rounded-md bg-gold px-4 py-3 text-navy">Demo mode: changes are saved in this browser only. Connect Supabase to make them live.</p>}
+          <div className={home ? '' : 'rounded-md bg-white p-4 sm:p-8'}>
           <Routes>
-            <Route index element={<Navigate to="orders" replace />} />
+            <Route index element={owner ? <Overview orders={orders} ordersError={ordersError} /> : <Navigate to="/admin/orders" replace />} />
             <Route path="products" element={<Products />} />
             <Route path="products/:id" element={owner ? <ProductForm /> : <Navigate to="/admin/products" replace />} />
             <Route path="orders" element={<Orders orders={orders} error={ordersError} reload={loadOrders} />} />
@@ -244,6 +260,7 @@ function Shell({ role, fresh, attention, orders, ordersError, loadOrders, leave,
             {owner && <Route path="activity" element={<Activity />} />}
             <Route path="*" element={<Navigate to="/admin/orders" replace />} />
           </Routes>
+          </div>
         </main>
       </div>
       {idle.left !== null && (

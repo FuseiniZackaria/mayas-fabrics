@@ -15,9 +15,10 @@ In Supabase, open **SQL Editor > New query**. Paste each file's whole contents, 
 3. `supabase/migrations/0003_rate_limits.sql`
 4. `supabase/migrations/0004_orders_and_stock.sql`
 5. `supabase/migrations/0005_team.sql`
+   Then `supabase/migrations/0007_product_costs.sql` (cost and profit on the dashboard).
 6. **Do not run `0006` yet.** It comes in step 6.
 
-**For a brand-new database**, run `setup.sql`, then the migrations 0001 to 0005, then `seed.sql`.
+**For a brand-new database**, run `setup.sql`, then the migrations 0001 to 0005 and 0007, then `seed.sql`.
 
 Then make the owner. In **Authentication > Users**, add her email with a strong password and tick **Auto Confirm User**.
 In a new SQL query, with her real email in place of the example:

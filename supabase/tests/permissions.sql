@@ -214,6 +214,21 @@ select t.check((select stock = 1 from public.products where id = t.id('p1')), 'a
 select t.check(public.record_payment((select ref from pay), 'ev-late', true, 100, true, '') = 'paid', 'a late payment takes the stock again');
 select t.check((select stock = 0 from public.products where id = t.id('p1')), 'stock taken once for the late payment');
 
+-- Cost prices: the owner only ---------------------------------------------------------------------------------------------------
+select t.act('anon');
+select t.refused('select * from public.product_costs', 'a visitor cannot read costs');
+select t.act('authenticated', t.id('o'), 'aal2');
+insert into public.product_costs (product_id, cost) values (t.id('p1'), 60);
+select t.check(t.n('select 1 from public.product_costs') = 1, 'the owner can add and read a cost');
+select t.act('authenticated', t.id('o'), 'aal1');
+select t.check(t.n('select 1 from public.product_costs') = 0, 'the owner cannot read costs before the authenticator code');
+select t.act('authenticated', t.id('s'), 'aal2');
+select t.check(t.n('select 1 from public.product_costs') = 0, 'staff cannot read costs');
+select t.refused('insert into public.product_costs (product_id, cost) values (t.id(''p2''), 1)', 'staff cannot add costs');
+select t.act('authenticated', t.id('a'));
+select t.check(t.n('select 1 from public.product_costs') = 0, 'a customer cannot read costs');
+select t.act('service_role');
+
 -- The rate limiter -----------------------------------------------------------------------------------------------------------------
 select t.check(public.hit_rate_limit('test:x', 2, 600) = 0 and public.hit_rate_limit('test:x', 2, 600) = 0, 'the rate limiter allows up to the limit');
 select t.check(public.hit_rate_limit('test:x', 2, 600) > 0, 'the rate limiter refuses past the limit');
