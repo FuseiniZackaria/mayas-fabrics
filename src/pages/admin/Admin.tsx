@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { useCaptcha } from '../../components/auth/Captcha'
 import { PasswordField, Problem } from '../../components/auth/parts'
 import { getOrders, isDemo, mfaLevel, myRole, signIn, signOut, startMfaSetup, supabase, verifyAnyMfa, verifyMfa, type AuthProblem } from '../../lib/db'
@@ -212,8 +212,6 @@ function Shell({ role, fresh, attention, orders, ordersError, updated, loadOrder
 }) {
   const idle = useIdle(timeout)
   const owner = role === 'owner'
-  // Pages sit straight on the navy board. Only the product form gets one white sheet.
-  const board = !/^\/admin\/products\/./.test(useLocation().pathname)
   const tab = ({ isActive }: { isActive: boolean }) => `flex items-center gap-3 rounded-md px-4 py-3 font-semibold whitespace-nowrap ${isActive ? 'bg-white text-navy' : 'text-white hover:bg-white/10'}`
   return (
     <RoleCtx.Provider value={role}>
@@ -237,7 +235,6 @@ function Shell({ role, fresh, attention, orders, ordersError, updated, loadOrder
         </aside>
         <main className="min-w-0 p-3 sm:p-5">
           {isDemo && <p className="mb-3 rounded-md bg-gold px-4 py-3 text-navy">Demo mode: changes are saved in this browser only. Connect Supabase to make them live.</p>}
-          <div className={board ? '' : 'rounded-md bg-white p-4 sm:p-8'}>
           <Routes>
             <Route index element={owner ? <Overview orders={orders} ordersError={ordersError} /> : <Navigate to="/admin/orders" replace />} />
             <Route path="products" element={<Products />} />
@@ -250,7 +247,6 @@ function Shell({ role, fresh, attention, orders, ordersError, updated, loadOrder
             {owner && <Route path="activity" element={<Activity />} />}
             <Route path="*" element={<Navigate to="/admin/orders" replace />} />
           </Routes>
-          </div>
         </main>
       </div>
       {idle.left !== null && (
