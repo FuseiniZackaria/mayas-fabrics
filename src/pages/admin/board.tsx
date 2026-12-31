@@ -37,12 +37,12 @@ export function Sheet({ id, title, note, className = '', children }: { id?: stri
 }
 
 /** How far along something is, as filled bars */
-export function Progress({ title, rows }: { title: string; rows: { name: string; done: number; of: number }[] }) {
+export function Progress({ title, rows }: { title: string; rows: { name: string; done: number; of: number; pc?: number }[] }) {
   return (
     <section className="col-span-2 rounded-md bg-white p-5 sm:col-span-3 xl:col-span-2">
       <h2 className="font-sans text-lg font-bold">{title}</h2>
       {rows.map((r) => {
-        const pc = r.of ? Math.round((r.done / r.of) * 100) : 0
+        const pc = r.pc ?? (r.of ? Math.round((r.done / r.of) * 100) : 0)
         return (
           <div key={r.name} className="mt-3">
             <p className="flex justify-between gap-3 text-sm"><span className="text-soft">{r.name}</span><strong className="text-navy">{r.of ? `${pc}%` : '–'}<span className="sr-only">, {r.done} of {r.of}</span></strong></p>
@@ -54,14 +54,21 @@ export function Progress({ title, rows }: { title: string; rows: { name: string;
   )
 }
 
-/** A count that also filters the list. Pressing it again shows the usual list. Without `on` it is a plain button. */
-export function CountCard({ name, n, icon, colour, on, press }: { name: string; n: number; icon: string; colour: string; on?: boolean; press: () => void }) {
+/** A count that also filters the list. Pressing it again shows the usual list. Without `press` it only shows the number. */
+export function CountCard({ name, n, icon, colour, on, press }: { name: string; n: number | string; icon: string; colour: string; on?: boolean; press?: () => void }) {
+  const Tag = press ? 'button' : 'div'
   return (
-    <button type="button" aria-pressed={on} onClick={press} className={`flex items-center gap-3 rounded-md bg-white p-3 text-left ring-orange ring-inset last:even:col-span-2 hover:bg-mist sm:flex-col sm:items-start sm:gap-0 sm:p-4 sm:last:even:col-span-1 ${on ? 'ring-4' : ''}`}>
+    <Tag {...(press && { type: 'button' as const, 'aria-pressed': on, onClick: press })} className={`flex items-center gap-3 rounded-md bg-white p-3 text-left ring-orange ring-inset last:even:col-span-2 sm:flex-col sm:items-start sm:gap-0 sm:p-4 sm:last:even:col-span-1 ${press ? 'hover:bg-mist' : ''} ${on ? 'ring-4' : ''}`}>
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-md ${colour}`}><Icon d={icon} /></span>
       <span className="flex min-w-0 flex-col-reverse text-navy sm:mt-3 sm:flex-col"><span className="text-sm leading-tight font-semibold sm:text-base">{name}</span><span className="text-xl font-bold sm:text-3xl">{n}</span></span>
-    </button>
+    </Tag>
   )
+}
+
+/** The first moment of a period. Ghana is on UTC all year. */
+export const periodStart = (period: string) => {
+  const d = new Date(), day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+  return period === 'month' ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) : period ? day - (Number(period) - 1) * 864e5 : 0
 }
 
 /** Cuts a list into pages. Goes back to page 1 when `key` (the filters) changes. */

@@ -5,7 +5,7 @@ import { useShop } from '../../lib/shop'
 import type { Order, OrderItem, OrderStatus, PaymentStatus } from '../../lib/types'
 import { money, plural } from '../../lib/util'
 import { useRole } from './Admin'
-import { CountCard, Icon, icons, Pager, Progress, TitleBar, usePages } from './board'
+import { CountCard, Icon, icons, Pager, periodStart, Progress, TitleBar, usePages } from './board'
 
 export const statusNames: Record<OrderStatus, string> = { new: 'New', confirmed: 'Confirmed', ready: 'Ready to go', completed: 'Completed', cancelled: 'Cancelled' }
 const pays: Record<PaymentStatus, string> = { unpaid: 'Not paid', pending: 'Waiting for payment', paid: 'Paid', failed: 'Payment failed' }
@@ -19,11 +19,6 @@ const looks: Record<OrderStatus, { icon: string; colour: string }> = {
 const statuses = Object.keys(statusNames) as OrderStatus[]
 const isOpen = (o: Order) => o.status !== 'completed' && o.status !== 'cancelled'
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-/** The first moment of a period. Ghana is on UTC all year. */
-const since = (period: string) => {
-  const d = new Date(), day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
-  return period === 'month' ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) : period ? day - (Number(period) - 1) * 864e5 : 0
-}
 
 export default function Orders({ orders, error, reload, updated }: { orders: Order[]; error: string; reload: () => Promise<void>; updated: Date | null }) {
   const shop = useShop()
@@ -36,7 +31,7 @@ export default function Orders({ orders, error, reload, updated }: { orders: Ord
   const [find, setFind] = useState(''), [period, setPeriod] = useState(''), [sort, setSort] = useState('new')
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false)
 
-  const start = since(period), text = find.trim().toLowerCase()
+  const start = periodStart(period), text = find.trim().toLowerCase()
   const base = orders.filter((o) => Date.parse(o.created_at) >= start &&
     (!text || [o.customer_name, o.ref, o.phone, o.area, ...o.items.map((i) => i.name)].join(' ').toLowerCase().includes(text)))
   const list = base.filter((o) => (show === '' ? isOpen(o) : show === 'all' ? true : show === 'attention' ? !!o.needs_attention : o.status === show))

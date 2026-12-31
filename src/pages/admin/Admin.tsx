@@ -212,8 +212,8 @@ function Shell({ role, fresh, attention, orders, ordersError, updated, loadOrder
 }) {
   const idle = useIdle(timeout)
   const owner = role === 'owner'
-  // These pages sit straight on the navy board. The others get one white sheet.
-  const board = /^\/admin(\/|\/orders\/?|\/products\/?|\/ratings\/?|\/details\/?)?$/.test(useLocation().pathname)
+  // Pages sit straight on the navy board. Only the product form gets one white sheet.
+  const board = !/^\/admin\/products\/./.test(useLocation().pathname)
   const tab = ({ isActive }: { isActive: boolean }) => `flex items-center gap-3 rounded-md px-4 py-3 font-semibold whitespace-nowrap ${isActive ? 'bg-white text-navy' : 'text-white hover:bg-white/10'}`
   return (
     <RoleCtx.Provider value={role}>
