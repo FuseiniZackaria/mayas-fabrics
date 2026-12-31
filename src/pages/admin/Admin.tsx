@@ -4,6 +4,7 @@ import { useCaptcha } from '../../components/auth/Captcha'
 import { PasswordField, Problem } from '../../components/auth/parts'
 import { getOrders, isDemo, mfaLevel, myRole, signIn, signOut, startMfaSetup, supabase, verifyAnyMfa, verifyMfa, type AuthProblem } from '../../lib/db'
 import type { Order, TeamRole } from '../../lib/types'
+import { Icon, icons } from './board'
 import Overview from './Overview'
 import Products from './Products'
 import ProductForm from './ProductForm'
@@ -158,7 +159,7 @@ export default function Admin() {
   const [step, setStep] = useState<'loading' | 'signin' | 'setup' | 'code' | 'ready'>('loading')
   const [role, setRole] = useState<TeamRole>('staff'), [note, setNote] = useState('')
   const [orders, setOrders] = useState<Order[]>([])
-  const [ordersError, setOrdersError] = useState('')
+  const [ordersError, setOrdersError] = useState(''), [updated, setUpdated] = useState<Date | null>(null)
   const go = useNavigate()
 
   /** Role first (works before MFA), then the authenticator step. No admin data loads until both pass. */
@@ -180,7 +181,7 @@ export default function Admin() {
   const timeout = useCallback(() => { void leave('You were signed out after 30 minutes without activity.') }, [leave])
 
   const loadOrders = useCallback(async () => {
-    try { setOrders(await getOrders()); setOrdersError('') } catch { setOrdersError('Orders could not load. Check your connection. We will keep trying.') }
+    try { setOrders(await getOrders()); setUpdated(new Date()); setOrdersError('') } catch { setOrdersError('Orders could not load. Check your connection. We will keep trying.') }
   }, [])
   useEffect(() => {
     if (step !== 'ready') return
@@ -202,28 +203,17 @@ export default function Admin() {
   if (step === 'signin') return <SignIn note={note} done={() => { setNote(''); void decide() }} />
   if (step === 'setup') return <MfaSetup done={() => setStep('ready')} cancel={() => void leave()} />
   if (step === 'code') return <MfaCode done={() => setStep('ready')} cancel={() => void leave()} />
-  return <Shell role={role} fresh={fresh} attention={attention} orders={orders} ordersError={ordersError} loadOrders={loadOrders} leave={leave} timeout={timeout} />
+  return <Shell role={role} fresh={fresh} attention={attention} orders={orders} ordersError={ordersError} updated={updated} loadOrders={loadOrders} leave={leave} timeout={timeout} />
 }
 
-const icons = {
-  dash: 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z',
-  orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
-  products: 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10',
-  ratings: 'M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.100 19.200 8 13.700 4 9.800 9.500 9z',
-  shop: 'M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6',
-  staff: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-3.500 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.800 3 5.500',
-  activity: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
-  security: 'M12 3l8 3v6c0 4.500-3.200 7.500-8 9-4.800-1.500-8-4.500-8-9V6zM9 12l2 2 4-4'
-}
-const Icon = ({ d }: { d: string }) => <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
-
-function Shell({ role, fresh, attention, orders, ordersError, loadOrders, leave, timeout }: {
-  role: TeamRole; fresh: number; attention: number; orders: Order[]; ordersError: string
+function Shell({ role, fresh, attention, orders, ordersError, updated, loadOrders, leave, timeout }: {
+  role: TeamRole; fresh: number; attention: number; orders: Order[]; ordersError: string; updated: Date | null
   loadOrders: () => Promise<void>; leave: () => Promise<void>; timeout: () => void
 }) {
   const idle = useIdle(timeout)
   const owner = role === 'owner'
-  const home = /^\/admin\/?$/.test(useLocation().pathname)
+  // These pages sit straight on the navy board. The others get one white sheet.
+  const board = /^\/admin(\/|\/orders\/?|\/products\/?)?$/.test(useLocation().pathname)
   const tab = ({ isActive }: { isActive: boolean }) => `flex items-center gap-3 rounded-md px-4 py-3 font-semibold whitespace-nowrap ${isActive ? 'bg-white text-navy' : 'text-white hover:bg-white/10'}`
   return (
     <RoleCtx.Provider value={role}>
@@ -247,12 +237,12 @@ function Shell({ role, fresh, attention, orders, ordersError, loadOrders, leave,
         </aside>
         <main className="min-w-0 p-3 sm:p-5">
           {isDemo && <p className="mb-3 rounded-md bg-gold px-4 py-3 text-navy">Demo mode: changes are saved in this browser only. Connect Supabase to make them live.</p>}
-          <div className={home ? '' : 'rounded-md bg-white p-4 sm:p-8'}>
+          <div className={board ? '' : 'rounded-md bg-white p-4 sm:p-8'}>
           <Routes>
             <Route index element={owner ? <Overview orders={orders} ordersError={ordersError} /> : <Navigate to="/admin/orders" replace />} />
             <Route path="products" element={<Products />} />
             <Route path="products/:id" element={owner ? <ProductForm /> : <Navigate to="/admin/products" replace />} />
-            <Route path="orders" element={<Orders orders={orders} error={ordersError} reload={loadOrders} />} />
+            <Route path="orders" element={<Orders orders={orders} error={ordersError} updated={updated} reload={loadOrders} />} />
             <Route path="security" element={<Security />} />
             {owner && <Route path="ratings" element={<ReviewList />} />}
             {owner && <Route path="details" element={<ShopDetails />} />}

@@ -53,8 +53,8 @@ export default function Overview({ orders, ordersError }: { orders: Order[]; ord
   const waiting = !error && sales?.month !== month
   const shown = sales?.month ?? month
   const todo = [
-    { n: orders.filter((o) => o.needs_attention).length, one: 'order needs your attention', many: 'orders need your attention', to: '/admin/orders' },
-    { n: orders.filter((o) => o.status === 'new' && o.payment_status !== 'failed').length, one: 'new order to confirm', many: 'new orders to confirm', to: '/admin/orders' },
+    { n: orders.filter((o) => o.needs_attention).length, one: 'order needs your attention', many: 'orders need your attention', to: '/admin/orders?show=attention' },
+    { n: orders.filter((o) => o.status === 'new' && o.payment_status !== 'failed').length, one: 'new order to confirm', many: 'new orders to confirm', to: '/admin/orders?show=new' },
     { n: products.filter((p) => p.price === null).length, one: 'product has no price', many: 'products have no price', to: '/admin/products?show=price' },
     { n: costs ? products.filter((p) => costOn(costs.filter((c) => c.product_id === p.id), today()) === null).length : 0, one: 'product has no cost, so its profit is not counted', many: 'products have no cost, so their profit is not counted', to: '/admin/products?show=cost' },
     { n: products.filter((p) => p.sample).length, one: 'product needs checking', many: 'products need checking', to: '/admin/products?show=check' },
@@ -139,7 +139,7 @@ export default function Overview({ orders, ordersError }: { orders: Order[]; ord
               ))}
             </ul>
           ) : <p className="p-5">No orders yet. New ones will show here.</p>}
-          <p className="px-5 pt-1 pb-5"><Link to="/admin/orders" className="link">See all orders</Link></p>
+          <p className="px-5 pt-1 pb-5"><Link to="/admin/orders?show=all" className="link">See all orders</Link></p>
         </section>
       </div>
     </>

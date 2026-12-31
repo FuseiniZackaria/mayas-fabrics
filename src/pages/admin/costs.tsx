@@ -34,8 +34,8 @@ export function CostBox({ p, costs, reload }: { p: Product; costs: Cost[]; reloa
   }
   return (
     <div>
-      <label className="flex items-center gap-2"><span className="w-20 text-sm text-soft xl:sr-only">Cost<span className="sr-only"> for {p.name}</span></span>
-        <input inputMode="decimal" value={v} placeholder="Not set" onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} className="field w-32 py-2 xl:w-full" /></label>
+      <label><span className="block text-sm text-soft xl:sr-only">Cost<span className="sr-only"> for {p.name}</span></span>
+        <input inputMode="decimal" value={v} placeholder="Not set" onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} className="field px-2.5 py-2" /></label>
       <p role="status" className={`text-sm ${state === 'saved' ? 'text-leaf' : 'text-[#b3261e]'}`}>{state === 'saved' ? 'Saved' : state}</p>
     </div>
   )
