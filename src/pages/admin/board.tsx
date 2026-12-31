@@ -25,6 +25,17 @@ export function TitleBar({ title, children }: { title: string; children?: ReactN
   return <header className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-white px-5 py-4"><h1 className="text-3xl sm:text-4xl">{title}</h1>{children}</header>
 }
 
+/** A titled white sheet for a form or a group of settings */
+export function Sheet({ id, title, note, className = '', children }: { id?: string; title: string; note?: string; className?: string; children: ReactNode }) {
+  return (
+    <section id={id} className={`min-w-0 scroll-mt-4 rounded-md bg-white p-5 ${className}`}>
+      <h2 className="font-sans text-lg font-bold">{title}</h2>
+      {note && <p className="text-sm text-soft">{note}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  )
+}
+
 /** How far along something is, as filled bars */
 export function Progress({ title, rows }: { title: string; rows: { name: string; done: number; of: number }[] }) {
   return (
@@ -43,8 +54,8 @@ export function Progress({ title, rows }: { title: string; rows: { name: string;
   )
 }
 
-/** A count that also filters the list. Pressing it again shows the usual list. */
-export function CountCard({ name, n, icon, colour, on, press }: { name: string; n: number; icon: string; colour: string; on: boolean; press: () => void }) {
+/** A count that also filters the list. Pressing it again shows the usual list. Without `on` it is a plain button. */
+export function CountCard({ name, n, icon, colour, on, press }: { name: string; n: number; icon: string; colour: string; on?: boolean; press: () => void }) {
   return (
     <button type="button" aria-pressed={on} onClick={press} className={`flex items-center gap-3 rounded-md bg-white p-3 text-left ring-orange ring-inset last:even:col-span-2 hover:bg-mist sm:flex-col sm:items-start sm:gap-0 sm:p-4 sm:last:even:col-span-1 ${on ? 'ring-4' : ''}`}>
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-md ${colour}`}><Icon d={icon} /></span>
