@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { hubtelReady, isDemo, placeOrder, PriceChanged } from '../lib/db'
+import { isDemo, onlinePaymentReady, OrderClosed, placeOrder, PriceChanged } from '../lib/db'
 import type { CartLine } from '../lib/types'
 import { useShop } from '../lib/shop'
 import { money, nextDelivery, plural, useTitle, waLink } from '../lib/util'
@@ -63,7 +63,7 @@ export default function Checkout() {
   const [area, setAreaNow] = useState('')
   // A new delivery choice changes the total, so any earlier "prices changed" total no longer applies.
   const setArea = (a: string) => { setAreaNow(a); setChanged(null) }
-  const [want, setPay] = useState<'hubtel' | 'whatsapp'>('hubtel')
+  const [want, setPay] = useState<'paystack' | 'whatsapp'>('paystack')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   // When the shop's prices changed, the new total the customer must agree to before ordering.
@@ -71,8 +71,10 @@ export default function Checkout() {
   const form = useRef<HTMLFormElement>(null)
   // How far down the page the shopper has filled in: 1 information, 2 delivery, 3 payment
   const [step, setStep] = useState(1)
-  // Online payment needs every price to be known.
-  const canPay = hubtelReady && !unpriced && !unconfirmed
+  // Online payment needs the server to be ready, and every price to be known.
+  const [ready, setReady] = useState(false)
+  useEffect(() => { void onlinePaymentReady().then(setReady) }, [])
+  const canPay = ready && !unpriced && !unconfirmed
   const pay = canPay ? want : 'whatsapp'
   const fee = how === 'pickup' ? 0 : s.zones.find((z) => z.name === area)?.fee ?? null
   const total = subtotal + (fee ?? 0)
@@ -107,7 +109,11 @@ export default function Checkout() {
         setChanged(err.total)
         setError(`Prices changed since you filled your cart. The new total is ${money(err.total)}. Check it, then press the button again to agree.`)
         void reload()
-      } else setError((err as Error).message)
+      } else {
+        // That order is closed, so the next press must make a new one.
+        if (err instanceof OrderClosed) forgetOrderKey()
+        setError((err as Error).message)
+      }
       setBusy(false)
     }
   }
@@ -119,7 +125,7 @@ export default function Checkout() {
   const steps = ['Information', 'Delivery', 'Payment'], parts = ['who', 'how', 'pay']
   const shown = changed ?? total
   const totalText = unpriced && !shown ? 'To be confirmed' : money(shown)
-  const press = busy ? 'Sending…' : changed !== null ? `Agree to ${money(changed)} and ${pay === 'hubtel' ? 'pay' : 'order'}` : pay === 'hubtel' ? `Pay ${money(total)}` : 'Place order'
+  const press = busy ? 'Sending…' : changed !== null ? `Agree to ${money(changed)} and ${pay === 'paystack' ? 'pay' : 'order'}` : pay === 'paystack' ? `Pay ${money(total)}` : 'Place order'
   const part = 'scroll-mt-28 rounded-3xl border border-line bg-white p-5 sm:p-7'
   return (
     <form ref={form} onSubmit={submit} onInput={() => check()} className="bg-mist pt-8 lg:pb-16">
@@ -178,7 +184,7 @@ export default function Checkout() {
             <fieldset id="part-pay" className={part}>
               <legend className="float-left mb-5 w-full"><Title icon="wallet">Payment method</Title></legend>
               <div className="clear-both grid grid-cols-2 gap-3 sm:gap-4">
-                <Choice name="pay" icon="phone" title="Mobile money or card" disabled={!canPay} on={pay === 'hubtel'} pick={() => setPay('hubtel')}>{canPay ? 'Pay now on Hubtel’s secure page.' : hubtelReady ? 'Not available yet, because we still have to confirm a price in your cart.' : 'Online payment with Hubtel is coming soon.'}</Choice>
+                <Choice name="pay" icon="phone" title="Mobile money or card" disabled={!canPay} on={pay === 'paystack'} pick={() => setPay('paystack')}>{canPay ? 'Pay now on Paystack’s secure page.' : ready ? 'Not available yet, because we still have to confirm a price in your cart.' : 'Online payment is coming soon.'}</Choice>
                 <Choice name="pay" icon="chat" title="Arrange on WhatsApp" on={pay === 'whatsapp'} pick={() => setPay('whatsapp')}>We confirm your order and how to pay in the chat.</Choice>
               </div>
             </fieldset>

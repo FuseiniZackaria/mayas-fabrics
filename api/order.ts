@@ -20,9 +20,11 @@ export async function GET(request: Request): Promise<Response> {
     if (!REF.test(ref)) return notFound()
     const { data } = await sb.from('orders').select(COLUMNS).eq('ref', ref).maybeSingle()
     if (!data) return notFound()
-    if (data.user_id !== who.user.id && !(await teamRole(sb, who))) return notFound()
+    const team = await teamRole(sb, who)
+    if (data.user_id !== who.user.id && !team) return notFound()
     const { user_id: _, ...order } = data
-    return json(order)
+    // Notes written for the owner are not for the customer, who only needs to know that we are looking at it.
+    return json(team ? order : { ...order, payment_note: '', needs_attention: order.needs_attention ? 'We are checking this order.' : '' })
   } catch (e) {
     console.error('Order lookup failed', (e as Error).message)
     return notFound()

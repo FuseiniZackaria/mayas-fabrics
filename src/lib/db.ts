@@ -21,7 +21,8 @@ export const isDemo = !supabase && demoAllowed
 export const setupError = !supabase && !demoAllowed
   ? 'This shop is not connected to its database yet. The owner needs to add the Supabase keys in the hosting settings, then deploy again.'
   : ''
-export const hubtelReady = !!supabase && import.meta.env.VITE_HUBTEL_ENABLED === 'true'
+/** The switch for online payment. The server has the last word: see onlinePaymentReady. */
+export const paymentsSwitchedOn = !!supabase && import.meta.env.VITE_PAYSTACK_ENABLED === 'true'
 
 const read = <T,>(k: string, fallback: T): T => {
   try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : fallback } catch { return fallback }
@@ -65,7 +66,7 @@ export async function getProducts(): Promise<Product[]> {
 /** Ratings shoppers can see. The owner also gets the ones still waiting. */
 export async function getReviews(all = false): Promise<Review[]> {
   if (!supabase) return read<Review[]>(K.reviews, [])
-  let q = supabase.from('reviews').select('*').order('created_at', { ascending: false }).limit(1000)
+  let q = supabase.from('reviews').select('id,product_id,name,stars,comment,source,approved,created_at').order('created_at', { ascending: false }).limit(1000)
   if (!all) q = q.eq('approved', true)
   return check(await q) as Review[]
 }
@@ -91,10 +92,41 @@ export class PriceChanged extends Error {
   constructor(public total: number) { super('The price changed since you added this to your cart.') }
 }
 
+/** True only when the switch is on and the server has everything it needs. Asks nothing while the switch is off. */
+export async function onlinePaymentReady(): Promise<boolean> {
+  if (!paymentsSwitchedOn) return false
+  const r = await api<{ available?: boolean }>('/api/payments')
+  return r.ok && r.body.available === true
+}
+
+/** For the owner: what is still missing before customers can pay online. Names of settings only. */
+export interface PaymentStatus { available: boolean; enabled: boolean; mode: 'test' | 'live'; problems: string[]; unmatched: number }
+export async function getPaymentStatus(): Promise<PaymentStatus | null> {
+  if (!paymentsSwitchedOn) return null
+  const r = await api<PaymentStatus>('/api/payments?full=1')
+  return r.ok && Array.isArray(r.body.problems) ? r.body : null
+}
+
+/** The order was saved earlier but can no longer be used, so the next try needs a new one. */
+export class OrderClosed extends Error {}
+
+/** Goes back to Paystack for an order that is not paid yet. */
+export async function payAgain(ref: string): Promise<string | null> {
+  const r = await api<{ checkoutUrl?: string }>('/api/payment-start', { method: 'POST', body: JSON.stringify({ ref }) })
+  if (!r.ok) throw new Error(r.body.error || 'The payment could not be started. Try again in a minute.')
+  return r.body.checkoutUrl ?? null
+}
+
+/** Asks our server to ask Paystack about this order. The answer comes with the next getOrder. */
+export async function checkPayment(ref: string): Promise<void> {
+  await api('/api/payment-check', { method: 'POST', body: JSON.stringify({ ref }) })
+}
+
 export async function placeOrder(input: OrderInput): Promise<{ ref: string; checkoutUrl?: string }> {
   if (supabase) {
     const r = await api<{ ref: string; checkoutUrl?: string; total?: number }>('/api/checkout', { method: 'POST', body: JSON.stringify(input) })
     if (r.status === 409 && r.body.code === 'price_changed' && typeof r.body.total === 'number') throw new PriceChanged(r.body.total)
+    if (r.body.code === 'pay_start' || r.body.code === 'order_closed') throw new OrderClosed(r.body.error)
     if (!r.ok) throw new Error(r.body.error || 'The order could not be sent. Check your connection and try again.')
     return r.body
   }
@@ -525,6 +557,13 @@ export async function updateOrder(id: string, patch: Partial<Pick<Order, 'status
   }
   const { error } = await supabase.rpc('set_order_status', { p_order: id, p_status: patch.status ?? null, p_payment: patch.payment_status ?? null })
   if (error) throw new Error(error.code === 'P0001' || error.code === '42501' ? error.message : 'The order could not be changed. Try again.')
+}
+
+/** The owner has looked into a "Needs checking" order. */
+export async function clearAttention(id: string) {
+  if (!supabase) return write(K.orders, (await getOrders()).map((o) => (o.id === id ? { ...o, needs_attention: '' } : o)))
+  const { error } = await supabase.rpc('clear_attention', { p_order: id })
+  if (error) throw new Error(error.code === '42501' ? 'Only the owner can do this.' : 'The order could not be changed. Try again.')
 }
 
 export async function saveSettings(s: Settings) {

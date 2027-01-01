@@ -44,6 +44,6 @@ test('no server secret is inside the built site', () => {
   for (const f of files) {
     const text = readFileSync(f, 'utf8')
     for (const [k, v] of secrets) assert.ok(!text.includes(v), `${k} was found in ${f}`)   // the value itself is never printed
-    assert.ok(!/SUPABASE_SERVICE_ROLE_KEY|HUBTEL_API_KEY|RATE_LIMIT_SALT/.test(text), `a server setting name appears in ${f}`)
+    assert.ok(!/SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|PAYSTACK_WEBHOOK_SECRET|RATE_LIMIT_SALT/.test(text), `a server setting name appears in ${f}`)
   }
 })

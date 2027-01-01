@@ -73,7 +73,8 @@ export interface Order {
   /** null means the fee still has to be agreed with the customer */
   delivery_fee: number | null
   total: number
-  payment_method: 'hubtel' | 'whatsapp'
+  /** 'hubtel' only on old orders, from before Paystack */
+  payment_method: 'paystack' | 'whatsapp' | 'hubtel'
   payment_status: PaymentStatus
   payment_note: string
   status: OrderStatus
@@ -98,7 +99,7 @@ export interface OrderInput {
   area: string
   address: string
   note: string
-  payment_method: 'hubtel' | 'whatsapp'
+  payment_method: 'paystack' | 'whatsapp'
   items: CartLine[]
   /** One random key per checkout attempt, kept across retries, so a double tap makes one order */
   orderKey?: string

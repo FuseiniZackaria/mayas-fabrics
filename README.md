@@ -17,7 +17,7 @@ With no `.env` file the site runs in **demo mode**: everything works, but produc
 
 ### Prices and stock to check
 
-Prices and stock without a shelf tag are placeholders. In `/admin/products`, choose **Needs checking**, put in the real numbers and press **Confirm**. Hubtel payment stays off for a product until it is confirmed. WhatsApp orders still work.
+Prices and stock without a shelf tag are placeholders. In `/admin/products`, choose **Needs checking**, put in the real numbers and press **Confirm**. Online payment stays off for a product until it is confirmed. WhatsApp orders still work.
 
 ## 2. Make it real with Supabase
 
@@ -34,15 +34,28 @@ Prices and stock without a shelf tag are placeholders. In `/admin/products`, cho
 2. Add every value from `.env` under **Settings > Environment Variables**, with `SITE_URL` set to the live address.
 3. Deploy. If you change a variable later, redeploy.
 
-## 4. Switch on Hubtel
+## 4. Online payment (Paystack)
 
-Needs an approved Hubtel merchant account with Online Checkout.
+Built and switched off. Checkout shows "Online payment is coming soon." until it is turned on. No new code is needed.
 
-1. Put `HUBTEL_API_ID`, `HUBTEL_API_KEY` and `HUBTEL_MERCHANT_ACCOUNT` in Vercel (and your own `.env`). Never put them in the code or a chat.
-2. Set `VITE_HUBTEL_ENABLED=true` and redeploy.
-3. Make one small real payment on the live site. The order should turn to **Paid** in `/admin/orders`. Hubtel cannot confirm payments to `localhost`, so test this step live.
+- **[docs/PAYSTACK-OWNER-LIST.md](docs/PAYSTACK-OWNER-LIST.md)**: what the shop owner prepares.
+- **[docs/PAYSTACK-SWITCH-ON.md](docs/PAYSTACK-SWITCH-ON.md)**: how to turn it on, test it and turn it off again.
 
-If it stays on "Waiting for payment", read the note on the order in `/admin/orders` and check the payment in Hubtel before sending goods.
+To try it now with a fake Paystack and a temporary database, on your own computer only:
+
+```
+npm run dev:payments
+```
+
+## 5. Check everything
+
+```
+npm test                       every test, with a temporary database and a fake Paystack
+npm run build                  type check and build
+npm run check:pages -- off shop     opens the built site in a real browser (also: off admin, on shop, on admin)
+```
+
+None of these use the live database. Plain `npm run dev` does, when `.env` names it.
 
 ## Where things are
 
@@ -52,6 +65,7 @@ If it stays on "Waiting for payment", read the note on the order in `/admin/orde
 | 3D hangers, perfume, diffusers and room sprays | `src/three` |
 | Shop pages | `src/pages` |
 | Owner pages | `src/pages/admin` |
-| Hubtel payments | `api` |
+| Paystack payments | `api/_paystack.ts`, `api/_payments.ts`, `api/paystack-webhook.ts` |
+| Local test shop and fake Paystack | `dev` (never part of the live site) |
 | Database rules | `supabase/setup.sql` |
 | Photos and video | `public` |

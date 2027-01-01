@@ -1,10 +1,10 @@
 /**
- * Tests the real /api handlers. Supabase and Hubtel are replaced by a fake fetch, so no network or real data is used.
- * Database rules themselves are tested in supabase/tests/permissions.sql.
+ * Tests the real /api handlers. Supabase is replaced by a fake fetch, so no network or real data is used.
+ * Payments are tested in payments.test.ts. Database rules are tested in access.test.ts and supabase/tests/permissions.sql.
  */
 import { afterEach, beforeEach, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { judgeCallback, judgeStatus, parseCheckout } from '../api/_validate.ts'
+import { parseCheckout } from '../api/_validate.ts'
 
 const SUPA = 'https://test-project.supabase.invalid'
 process.env.VITE_SUPABASE_URL = SUPA
@@ -60,6 +60,7 @@ describe('checkout request checks', () => {
   test('bad ids, choices and lengths are refused', () => {
     assert.ok('error' in parseCheckout({ ...goodCart(), items: [{ productId: 'abc', qty: 1 }] }))
     assert.ok('error' in parseCheckout({ ...goodCart(), payment_method: 'cash' }))
+    assert.ok('error' in parseCheckout({ ...goodCart(), payment_method: 'hubtel' }), 'the old payment company is for old orders only')
     assert.ok('error' in parseCheckout({ ...goodCart(), fulfilment: 'drone' }))
     assert.ok('error' in parseCheckout({ ...goodCart(), phone: '12345' }))
     assert.ok('error' in parseCheckout({ ...goodCart(), note: 'x'.repeat(601) }))
@@ -121,50 +122,6 @@ describe('POST /api/checkout', async () => {
     console.error = orig
     assert.equal(r.status, 500)
     assert.ok(!(await r.text()).includes('secret_index'))
-  })
-})
-
-describe('POST /api/hubtel-callback', async () => {
-  const { POST } = await import('../api/hubtel-callback.ts')
-  const order = { id: 'o1', ref: 'MFREF123', total: 100, callback_token: 'k'.repeat(48) }
-  const paid = (ref = 'MFREF123', amount = 100) => ({ ResponseCode: '0000', Status: 'Success', Data: { ClientReference: ref, Status: 'Success', Amount: amount, CheckoutId: 'c1', SalesInvoiceId: 's1' } })
-  const setup = () => {
-    routes.push([/rest\/v1\/orders/, () => j(order)])
-    routes.push([/rpc\/record_payment/, () => j('paid')])
-  }
-  test('a wrong key marks nothing paid', async () => {
-    setup()
-    const r = await POST(post(`/api/hubtel-callback?ref=MFREF123&key=${'x'.repeat(48)}`, paid()))
-    assert.equal(r.status, 404)
-    assert.equal(rpcCalls('record_payment').length, 0)
-  })
-  test('a wrong reference marks nothing paid', async () => {
-    setup()
-    const r = await POST(post(`/api/hubtel-callback?ref=MFREF123&key=${order.callback_token}`, paid('MFOTHER9')))
-    assert.equal(r.status, 400)
-    assert.equal(rpcCalls('record_payment').length, 0)
-  })
-  test('a low amount is passed to the database as it is, which keeps the order unpaid', async () => {
-    setup()
-    const r = await POST(post(`/api/hubtel-callback?ref=MFREF123&key=${order.callback_token}`, paid('MFREF123', 1)))
-    assert.equal(r.status, 200)
-    const b = rpcCalls('record_payment')[0].body as Record<string, unknown>
-    assert.equal(b.p_amount, 1); assert.equal(b.p_success, true)
-  })
-  test('the same message gives the same event id, so it is processed once', () => {
-    const a = judgeCallback('MFREF123', paid(), 'h'), b = judgeCallback('MFREF123', paid(), 'h')
-    assert.ok(!('error' in a) && !('error' in b) && a.eventId === b.eventId)
-    const f = judgeCallback('MFREF123', { ...paid(), ResponseCode: '2001', Data: { ...paid().Data, Status: 'Failed' } }, 'h')
-    assert.ok(!('error' in f) && !f.success && f.eventId !== (a as { eventId: string }).eventId)
-  })
-  test('the status check needs status, reference, amount and currency to agree', () => {
-    const ok = { data: { status: 'Paid', clientReference: 'MFREF123', amount: 100, currencyCode: null } }
-    assert.equal(judgeStatus('MFREF123', 100, ok), true)
-    assert.equal(judgeStatus('MFREF123', 100, { data: { ...ok.data, status: 'Unpaid' } }), false)
-    assert.equal(judgeStatus('MFREF123', 100, { data: { ...ok.data, clientReference: 'MFX' } }), false)
-    assert.equal(judgeStatus('MFREF123', 100, { data: { ...ok.data, amount: 99 } }), false)
-    assert.equal(judgeStatus('MFREF123', 100, { data: { ...ok.data, currencyCode: 'USD' } }), false)
-    assert.equal(judgeStatus('MFREF123', 100, null), false)
   })
 })
 

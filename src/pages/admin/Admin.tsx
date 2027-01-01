@@ -14,6 +14,7 @@ import ShopDetails from './ShopDetails'
 import Staff from './Staff'
 import Activity from './Activity'
 import Security from './Security'
+import PaymentNotice from './PaymentNotice'
 
 /** The signed-in team member's role. Screens use it to hide what they cannot do; the database enforces it. */
 const RoleCtx = createContext<TeamRole>('staff')
@@ -235,6 +236,7 @@ function Shell({ role, fresh, attention, orders, ordersError, updated, loadOrder
         </aside>
         <main className="min-w-0 p-3 sm:p-5">
           {isDemo && <p className="mb-3 rounded-md bg-gold px-4 py-3 text-navy">Demo mode: changes are saved in this browser only. Connect Supabase to make them live.</p>}
+          {owner && <PaymentNotice />}
           <Routes>
             <Route index element={owner ? <Overview orders={orders} ordersError={ordersError} /> : <Navigate to="/admin/orders" replace />} />
             <Route path="products" element={<Products />} />

@@ -16,7 +16,7 @@ const str = (v: unknown, max: number, required = false): string | null => {
 export type CheckoutRequest = {
   orderKey: string
   items: { productId: string; option: string | null; qty: number }[]
-  details: { customer_name: string; phone: string; fulfilment: 'delivery' | 'pickup'; area: string; address: string; note: string; payment_method: 'hubtel' | 'whatsapp' }
+  details: { customer_name: string; phone: string; fulfilment: 'delivery' | 'pickup'; area: string; address: string; note: string; payment_method: 'paystack' | 'whatsapp' }
   expectedTotal: number | null
 }
 
@@ -37,7 +37,7 @@ export function parseCheckout(b: unknown): CheckoutRequest | { error: string } {
   const phone = typeof b.phone === 'string' ? b.phone.replace(/[\s-]/g, '') : ''
   if (!/^(0\d{9}|\+?233\d{9})$/.test(phone)) return { error: 'Enter a Ghana phone number, like 0551234567.' }
   if (b.fulfilment !== 'delivery' && b.fulfilment !== 'pickup') return { error: 'Choose delivery or pickup.' }
-  if (b.payment_method !== 'hubtel' && b.payment_method !== 'whatsapp') return { error: 'Choose how you want to pay.' }
+  if (b.payment_method !== 'paystack' && b.payment_method !== 'whatsapp') return { error: 'Choose how you want to pay.' }
   const area = str(b.area, 80), address = str(b.address, 300), note = str(b.note, 600)
   if (area === null || address === null || note === null) return { error: 'Some details are too long. Shorten them and try again.' }
   if (b.fulfilment === 'delivery' && !address) return { error: 'Enter your delivery address.' }
@@ -53,35 +53,5 @@ export function parseCheckout(b: unknown): CheckoutRequest | { error: string } {
 }
 
 export const REF = /^MF[A-Z0-9]{4,30}$/
-
-export type CallbackVerdict = { success: boolean; amount: number | null; eventId: string; note: string } | { error: string }
-
-/**
- * Reads a Hubtel Online Checkout callback for one order. It never marks anything paid by itself:
- * the database does that after checking the amount, and only once per payment message.
- */
-export function judgeCallback(ref: string, body: unknown, bodyHash: string): CallbackVerdict {
-  if (!isObj(body) || !isObj(body.Data)) return { error: 'Unreadable' }
-  const d = body.Data
-  if (d.ClientReference !== ref) return { error: 'Reference does not match' }
-  const success = body.ResponseCode === '0000' && String(d.Status ?? '').toLowerCase() === 'success'
-  const n = Number(d.Amount)
-  const amount = d.Amount !== undefined && d.Amount !== null && d.Amount !== '' && Number.isFinite(n) ? Math.round(n * 100) / 100 : null
-  const id = [d.CheckoutId, d.SalesInvoiceId].filter((x) => typeof x === 'string' && x.length <= 100).join(':')
-  return {
-    success, amount,
-    eventId: `${id || `body:${bodyHash}`}:${success ? 'success' : 'failed'}`,
-    note: `Hubtel ${typeof d.SalesInvoiceId === 'string' ? d.SalesInvoiceId.slice(0, 60) : typeof d.CheckoutId === 'string' ? d.CheckoutId.slice(0, 60) : ''}`.trim(),
-  }
-}
-
-/** Reads Hubtel's transaction status reply. Paid only when status, reference, amount and currency all agree. */
-export function judgeStatus(ref: string, total: number, body: unknown): boolean {
-  if (!isObj(body) || !isObj(body.data)) return false
-  const d = body.data
-  const currency = d.currencyCode ?? d.currencycode
-  return String(d.status ?? '').toLowerCase() === 'paid'
-    && d.clientReference === ref
-    && Number.isFinite(Number(d.amount)) && Number(d.amount) + 0.001 >= total
-    && (currency === null || currency === undefined || currency === '' || String(currency).toUpperCase() === 'GHS')
-}
+/** Our own payment references: the order number, a dash, and random letters */
+export const PAY_REF = /^MF[A-Z0-9]{4,30}-[0-9a-f]{10}$/

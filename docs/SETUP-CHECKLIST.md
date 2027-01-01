@@ -16,9 +16,11 @@ In Supabase, open **SQL Editor > New query**. Paste each file's whole contents, 
 4. `supabase/migrations/0004_orders_and_stock.sql`
 5. `supabase/migrations/0005_team.sql`
    Then `supabase/migrations/0007_product_costs.sql` (cost and profit on the dashboard).
+   Then `supabase/migrations/0008_paystack.sql` (payment rules; online payment stays off).
+   Then, **after the new website code is live**, `supabase/migrations/0009_private_review_ids.sql`.
 6. **Do not run `0006` yet.** It comes in step 6.
 
-**For a brand-new database**, run `setup.sql`, then the migrations 0001 to 0005 and 0007, then `seed.sql`.
+**For a brand-new database**, run `setup.sql`, then the migrations 0001 to 0005 and 0007 to 0009, then `seed.sql`.
 
 Then make the owner. In **Authentication > Users**, add her email with a strong password and tick **Auto Confirm User**.
 In a new SQL query, with her real email in place of the example:
@@ -54,6 +56,7 @@ Keep "Reauthentication" as it is: it sends a code, not a link.
 - **Confirm email:** ON. Never turn it off.
 - **Minimum password length:** 8.
 - **Secure email change:** ON.
+- **Secure password change:** ON, if shown. A person must then have signed in recently to change the password, so a borrowed phone is less use to a thief.
 - Leave "Leaked password protection" as it is. It needs a paid plan, so the site does this check itself.
 - **Authentication > Rate Limits:** keep the defaults, or lower "sign-ins and sign-ups" to about 30 per 5 minutes per IP.
 
@@ -79,7 +82,7 @@ Keep "Reauthentication" as it is: it sends a code, not a link.
 2. She opens **Your security** and adds a **backup authenticator** on a second device.
 3. Now run `supabase/migrations/0006_require_admin_mfa.sql` in the SQL Editor.
 4. Check: sign out and sign in again. Admin pages work only after the code is entered.
-5. Optional: under **Database > Extensions**, turn on `pg_cron`, then run `0004_orders_and_stock.sql` again. Expired stock holds will then be released every 5 minutes. Without it, they are released whenever the next order is placed.
+5. Optional: under **Database > Extensions**, turn on `pg_cron`, then run `0004_orders_and_stock.sql` again and, straight after it, `0008_paystack.sql` again (always both, or checkout will stop working). Expired stock holds will then be released every 5 minutes. Without it, they are released whenever the next order is placed.
 
 ## 7. Email sending (required before real customers)
 
@@ -107,9 +110,9 @@ For Preview, use a separate Supabase test project, not the live one.
 | `VITE_TURNSTILE_SITE_KEY` | real site key | `1x00000000000000000000AA` |
 | `RATE_LIMIT_SALT` | long random text | different random text |
 | `SITE_URL` | `https://YOUR-SITE` | leave empty |
-| `HUBTEL_API_ID`, `HUBTEL_API_KEY`, `HUBTEL_MERCHANT_ACCOUNT` | from Hubtel | leave empty |
-| `VITE_HUBTEL_ENABLED` | `true` once Hubtel works | `false` |
-| `HUBTEL_STATUS_CHECK` | `off` (see below) | `off` |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET` | leave empty for now | leave empty for now |
+| `PAYSTACK_MODE` | leave empty for now | leave empty for now |
+| `VITE_PAYSTACK_ENABLED` | `false` | `false` |
 | `EMAIL_SENDING_READY` | `true` after step 7 | `false` |
 
 Never put `VITE_` in front of a secret. Redeploy after every change.
@@ -117,21 +120,12 @@ Never put `VITE_` in front of a secret. Redeploy after every change.
 **The Supabase address in `vercel.json`:** the security headers name your exact Supabase project. If you move to a different
 project, ask the developer to update `vercel.json` (and run `npm test`, which checks it).
 
-### Hubtel status check
-
-Hubtel's Transaction Status service only answers servers whose IP address Hubtel has approved (up to 4 addresses).
-Vercel's normal plans do not give a fixed address, so this check stays **off**. The callback checks (secret key, order
-reference, amount) still protect every payment. To switch it on later:
-1. Get a fixed outgoing IP address for the server (for example Vercel's Secure Compute, or a small proxy).
-2. Ask Hubtel: *"Please whitelist IP address X.X.X.X for the Transaction Status Check API
-   (api-txnstatus.hubtel.com) for collection account [your number]. Please also confirm which API ID and key to use
-   for Basic authentication on that endpoint."*
-3. When they confirm, set `HUBTEL_STATUS_CHECK=on` and redeploy.
+**Online payment:** the Paystack values are filled in later, with [PAYSTACK-SWITCH-ON.md](PAYSTACK-SWITCH-ON.md).
 
 ## Before opening to real customers
 
 - [ ] Steps 1 to 8 done
 - [ ] Custom email sending works: register a new account with a real address and receive the email
 - [ ] The privacy policy and terms (`/privacy`, `/terms`) have been reviewed and the "draft" notes removed
-- [ ] A test order through Hubtel shows "Paid" in the shop manager
+- [ ] If online payment is on: a small real Paystack payment shows "Paid" in the shop manager, and a refund worked
 - [ ] Remove `localhost` from the live project's Redirect URLs

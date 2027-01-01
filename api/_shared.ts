@@ -72,7 +72,3 @@ export async function limit(sb: SupabaseClient, bucket: string, max: number, win
 
 /** The live address: from settings, never from the request when SITE_URL is set. */
 export const siteUrl = (req: Request) => (process.env.SITE_URL || new URL(req.url).origin).replace(/\/+$/, '')
-
-export const hubtelAuth = () => 'Basic ' + Buffer.from(`${process.env.HUBTEL_API_ID}:${process.env.HUBTEL_API_KEY}`).toString('base64')
-
-export const hubtelConfigured = () => !!(process.env.HUBTEL_API_ID && process.env.HUBTEL_API_KEY && process.env.HUBTEL_MERCHANT_ACCOUNT)

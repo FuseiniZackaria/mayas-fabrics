@@ -49,7 +49,7 @@ export function Privacy() {
       <ul>
         <li><strong>Supabase</strong> stores the shop’s database, accounts and photos.</li>
         <li><strong>Vercel</strong> hosts the website.</li>
-        <li><strong>Hubtel</strong> takes mobile money and card payments. Hubtel receives your name, phone number, order number and the amount. Your card or mobile money details go to Hubtel, not to us.</li>
+        <li><strong>Paystack</strong> handles mobile money and card payments. When you pay online, Paystack receives your email address, order number and the amount from us. Your card or mobile money details go to Paystack, not to us. We keep only the payment number, amount, time and whether you paid by card or mobile money.</li>
         <li><strong>Google</strong>, only if you choose “Continue with Google”.</li>
         <li><strong>Cloudflare Turnstile</strong> checks that a real person is signing in. It may look at your browser and internet address.</li>
         <li><strong>Have I Been Pwned</strong> helps us warn you when a new password has appeared in a data leak elsewhere. Only the first 5 characters of a scrambled form of the password are sent, never the password itself.</li>
@@ -101,7 +101,7 @@ export function Terms() {
 
       <h2>Payment</h2>
       <ul>
-        <li>Online payments go through Hubtel. An order is paid only when we receive Hubtel’s confirmation.</li>
+        <li>Online payments, when available, go through Paystack. An order is paid only when Paystack confirms it to us.</li>
         <li>For WhatsApp orders, we agree payment with you in the chat.</li>
       </ul>
 

@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:payments": "node --import ./tests/setup/register.mjs dev/start.ts",
+    "check:pages": "node --import ./tests/setup/register.mjs dev/check-pages.ts",
     "dev:demo": "vite --mode demo --port 5174 --bypass-lock",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --import ./tests/setup/register.mjs --test --test-reporter=spec \"tests/**/*.test.ts\""
+    "test": "node --import ./tests/setup/register.mjs --test --test-global-setup=tests/setup/global.ts --test-reporter=spec \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
@@ -22,10 +24,14 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "^8.23.1",
+    "playwright-core": "1.66.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"

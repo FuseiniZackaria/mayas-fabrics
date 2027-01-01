@@ -82,7 +82,14 @@ select t.refused('update public.orders set payment_status = ''paid''', 'a custom
 select t.refused('select public.set_order_status((select id from public.orders limit 1), ''completed'')', 'a customer cannot use the order status function');
 select t.refused('insert into public.admins (user_id, role) values (t.id(''a''), ''owner'')', 'a customer cannot add themselves to admins');
 select t.refused('select public.create_order(t.id(''a''), gen_random_uuid(), ''[]'', ''{}'', null, ''x'', ''x'', ''x'')', 'a customer cannot call create_order directly');
-select t.refused('select public.record_payment(''MFTESTB'', ''e'', true, 999, true, '''')', 'a customer cannot record a payment');
+select t.refused('select public.settle_payment(''MFTESTB-0123456789'', ''success'', ''1'', 999, ''GHS'', ''card'', ''test'', now())', 'a customer cannot record a payment');
+select t.refused('select public.begin_payment((select id from public.orders limit 1), ''MFTESTB-0123456789'', ''test'')', 'a customer cannot start a payment in the database');
+select t.refused('select public.payment_not_started(''MFTESTB-0123456789'')', 'a customer cannot close a payment in the database');
+select t.refused('select public.record_refund(''MFTESTB-0123456789'', ''e'', ''processed'', 1)', 'a customer cannot record a refund');
+select t.refused('select public.clear_attention((select id from public.orders limit 1))', 'a customer cannot clear a "Needs checking" note');
+select t.refused('insert into public.payment_attempts (reference) values (''x'')', 'a customer cannot add a payment');
+select t.check(t.n('select 1 from public.payment_attempts') = 0, 'a customer cannot read payments');
+select t.refused('select user_id from public.reviews', 'nobody can read which account wrote a rating');
 select t.refused('select public.hit_rate_limit(''x'', 1, 60)', 'a customer cannot touch the rate limiter');
 select t.check(t.n('select 1 from public.activity_log') = 0, 'a customer cannot read the activity log');
 select t.act('postgres');
@@ -188,31 +195,66 @@ select t.refused($q$select t.order_for(t.id('b'), jsonb_build_array(jsonb_build_
 -- Payments ------------------------------------------------------------------------------------------------------------------------
 select t.act('postgres');
 update public.products set stock = 2 where id = t.id('p1');
+create function t.oid() returns uuid language sql as $$ select id from public.orders where ref = (select ref from pay) $$;
+grant execute on function t.oid() to service_role;
 select t.act('service_role');
-insert into pay select t.order_for(t.id('a'), jsonb_build_array(jsonb_build_object('productId', t.id('p1'), 'qty', 1)), 'hubtel')->>'ref';
-select t.check((select stock = 1 from public.products where id = t.id('p1')), 'a Hubtel order holds stock');
-select t.check(public.record_payment((select ref from pay), 'ev-low', true, 1, true, '') = 'low_amount', 'a low amount does not mark paid');
-select t.check(public.record_payment('MFNOSUCHREF', 'ev-x', true, 100, true, '') = 'no_order', 'a wrong reference marks nothing paid');
-select t.check(public.record_payment((select ref from pay), 'ev-unverified', true, 100, false, '') = 'unverified', 'an unconfirmed status check leaves it pending');
-select t.check(public.record_payment((select ref from pay), 'ev-ok', true, 100, true, 'Hubtel 1') = 'paid', 'a good payment marks paid');
-select t.check(public.record_payment((select ref from pay), 'ev-ok', true, 100, true, 'Hubtel 1') = 'duplicate', 'the same payment message twice is processed once');
-select t.check(public.record_payment((select ref from pay), 'ev-late-fail', false, 100, true, '') = 'already_paid', 'a late failed message never undoes a payment');
-select t.check((select payment_status = 'paid' and status = 'confirmed' from public.orders where ref = (select ref from pay)), 'the order stays paid');
+select t.refused($q$select t.order_for(t.id('a'), jsonb_build_array(jsonb_build_object('productId', t.id('p1'), 'qty', 1)), 'hubtel')$q$, 'the old payment company cannot be used for a new order');
+insert into pay select t.order_for(t.id('a'), jsonb_build_array(jsonb_build_object('productId', t.id('p1'), 'qty', 1)), 'paystack')->>'ref';
+select t.check((select stock = 1 from public.products where id = t.id('p1')), 'an online order holds stock');
+select t.check(public.begin_payment(t.oid(), 'MFPAY1-0000000001', 'test')->>'state' = 'new', 'a payment is saved before it starts');
+select t.check((select amount = 10000 from public.payment_attempts where reference = 'MFPAY1-0000000001'), 'the amount is whole pesewas');
+select t.check(public.settle_payment('NOSUCH', 'success', '777', 10000, 'GHS', 'card', 'test', now()) = 'no_attempt', 'a wrong reference marks nothing paid');
+select t.check(public.settle_payment('MFPAY1-0000000001', 'failed', '777', 10000, 'GHS', 'card', 'test', null) = 'failed', 'a failed payment leaves the order unpaid');
+select t.check(public.settle_payment('MFPAY1-0000000001', 'success', '777', 10000, 'GHS', 'card', 'test', now()) = 'paid', 'a good payment marks paid, even after a failed try');
+select t.check(public.settle_payment('MFPAY1-0000000001', 'success', '777', 10000, 'GHS', 'card', 'test', now()) = 'already', 'the same payment twice is processed once');
+select t.check(public.settle_payment('MFPAY1-0000000001', 'failed', '777', 10000, 'GHS', 'card', 'test', null) = 'already', 'a late failed message never undoes a payment');
+select t.check((select payment_status = 'paid' and status = 'confirmed' from public.orders where id = t.oid()), 'the order stays paid');
 select t.check((select stock = 1 from public.products where id = t.id('p1')), 'stock changed once');
+
+-- Anything odd is saved for the owner and never marks an order paid
+select t.act('postgres');
+create function t.odd(p_ref text, p_amount bigint, p_currency text, p_mode text) returns boolean language plpgsql as $$
+declare v uuid; r text; x record;
+begin
+  v := (t.order_for(t.id('a'), jsonb_build_array(jsonb_build_object('productId', t.id('p1'), 'qty', 1)), 'paystack')->>'id')::uuid;
+  perform public.begin_payment(v, p_ref, 'live');
+  r := public.settle_payment(p_ref, 'success', '778' || right(p_ref, 1), p_amount, p_currency, 'card', p_mode, now());
+  select * into x from public.orders where id = v;
+  update public.orders set status = 'cancelled', stock_taken = false, hold_until = null where id = v;
+  update public.products set stock = 1 where id = t.id('p1');
+  return r = 'needs_checking' and x.payment_status <> 'paid' and x.needs_attention like 'Needs checking: %';
+end $$;
+select t.check(t.odd('MFODD1-0000000001', 1, 'GHS', 'live'), 'a low amount does not mark paid');
+select t.check(t.odd('MFODD2-0000000002', 9999, 'GHS', 'live'), 'one pesewa less does not mark paid');
+select t.check(t.odd('MFODD3-0000000003', null, 'GHS', 'live'), 'no amount does not mark paid');
+select t.check(t.odd('MFODD4-0000000004', 10000, 'NGN', 'live'), 'another currency does not mark paid');
+select t.check(t.odd('MFODD5-0000000005', 10000, null, 'live'), 'no currency does not mark paid');
+select t.check(t.odd('MFODD6-0000000006', 10000, 'GHS', 'test'), 'a test payment does not pay a live order');
+select t.check(t.odd('MFODD7-0000000007', 10000, 'GHS', null), 'a payment of unknown kind does not mark paid');
+select t.act('service_role');
 
 -- Holds end once ------------------------------------------------------------------------------------------------------------------
 delete from pay;
-insert into pay select t.order_for(t.id('a'), jsonb_build_array(jsonb_build_object('productId', t.id('p1'), 'qty', 1)), 'hubtel')->>'ref';
-select t.check((select stock = 0 from public.products where id = t.id('p1')), 'second Hubtel order holds the last piece');
+insert into pay select t.order_for(t.id('a'), jsonb_build_array(jsonb_build_object('productId', t.id('p1'), 'qty', 1)), 'paystack')->>'ref';
+select public.begin_payment(t.oid(), 'MFPAY2-0000000002', 'test');
+select t.check((select stock = 0 from public.products where id = t.id('p1')), 'second online order holds the last piece');
 select t.act('postgres');
 update public.orders set hold_until = now() - interval '1 minute' where ref = (select ref from pay);
 select t.act('service_role');
 select public.release_expired_holds();
 select public.release_expired_holds();
 select t.check((select stock = 1 from public.products where id = t.id('p1')), 'an expired hold returns stock once');
--- Money arrives after the hold ended, and the stock is still there: it is taken again
-select t.check(public.record_payment((select ref from pay), 'ev-late', true, 100, true, '') = 'paid', 'a late payment takes the stock again');
+select t.refused($q$select public.settle_payment('MFPAY2-0000000002', 'success', '777', 10000, 'GHS', 'card', 'test', now())$q$, 'one Paystack payment cannot pay for two orders');
+-- Money arrives after the hold ended, and the stock is still there: it is taken again, and the owner is told
+select t.check(public.settle_payment('MFPAY2-0000000002', 'success', '779', 10000, 'GHS', 'card', 'test', now()) = 'needs_checking', 'a late payment takes the stock again and is flagged');
 select t.check((select stock = 0 from public.products where id = t.id('p1')), 'stock taken once for the late payment');
+select t.check((select needs_attention like 'Needs checking: %' from public.orders where id = t.oid()), 'a late payment is shown to the owner');
+select t.act('authenticated', t.id('s'), 'aal2');
+select t.refused('select public.clear_attention((select id from public.orders limit 1))', 'removed staff cannot clear a "Needs checking" note');
+select t.act('authenticated', t.id('o'), 'aal1');
+select t.check(t.n('select 1 from public.payment_attempts') = 0, 'the owner cannot read payments before the authenticator code');
+select t.act('authenticated', t.id('o'), 'aal2');
+select t.check(t.n('select 1 from public.payment_attempts') > 0, 'the owner can read payments');
 
 -- Cost prices: the owner only ---------------------------------------------------------------------------------------------------
 select t.act('anon');

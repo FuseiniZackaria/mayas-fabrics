@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { updateOrder } from '../../lib/db'
+import { clearAttention, updateOrder } from '../../lib/db'
 import { useShop } from '../../lib/shop'
 import type { Order, OrderItem, OrderStatus, PaymentStatus } from '../../lib/types'
 import { money, plural } from '../../lib/util'
@@ -43,6 +43,10 @@ export default function Orders({ orders, error, reload, updated }: { orders: Ord
   const change = async (o: Order, patch: Partial<Pick<Order, 'status' | 'payment_status'>>) => {
     if (patch.status === 'cancelled' && !confirm(`Cancel order ${o.ref} for ${o.customer_name}? A cancelled order cannot be opened again.`)) return
     try { await updateOrder(o.id, patch); await Promise.all([reload(), shop.reload()]); setErr('') } catch (e) { setErr((e as Error).message) }
+  }
+  const checked = async (o: Order) => {
+    if (!confirm(`Remove the warning from order ${o.ref}? Do this only after you have dealt with it.`)) return
+    try { await clearAttention(o.id); await reload(); setErr('') } catch (e) { setErr((e as Error).message) }
   }
   const wa = (o: Order) => `https://wa.me/${o.phone.replace(/^\+/, '').replace(/^0/, '233')}?text=${encodeURIComponent(`Hello ${o.customer_name}, this is Maya’s Fabrics about your order ${o.ref}.`)}`
   const photo = (i: OrderItem) => {
@@ -107,7 +111,7 @@ export default function Orders({ orders, error, reload, updated }: { orders: Ord
                   {o.delivery_fee === null && <p className="text-sm text-soft">plus delivery</p>}
                   {o.items.some((i) => i.price === null) && <p className="text-sm text-lace">some items need a price</p>}
                   <p className={`text-sm ${o.payment_status === 'paid' ? 'font-semibold text-leaf' : o.payment_status === 'failed' ? 'font-semibold text-[#b3261e]' : ''}`}>{pays[o.payment_status]}</p>
-                  <p className="text-sm text-soft">{o.payment_method === 'hubtel' ? 'Hubtel' : 'WhatsApp order'}</p>
+                  <p className="text-sm text-soft">{o.payment_method === 'whatsapp' ? 'WhatsApp order' : o.payment_method === 'paystack' ? 'Paystack' : 'Online payment (old)'}</p>
                   {o.payment_note && <p className="text-sm text-soft">{o.payment_note}</p>}
                 </div>
                 <div className="space-y-2">
@@ -117,7 +121,12 @@ export default function Orders({ orders, error, reload, updated }: { orders: Ord
                   {owner && o.payment_method === 'whatsapp' && o.payment_status !== 'paid' && o.status !== 'cancelled' && <button onClick={() => change(o, { payment_status: 'paid' })} className="min-h-11 w-full max-w-52 rounded-full border-2 border-navy px-4 font-semibold text-navy hover:bg-navy hover:text-white">Mark as paid</button>}
                 </div>
               </div>
-              {o.needs_attention && <p role="note" className="mt-3 rounded-md bg-[#fdecea] px-3 py-2 font-semibold text-[#8c1d18]">{o.needs_attention}</p>}
+              {o.needs_attention && (
+                <div role="note" className="mt-3 rounded-md bg-[#fdecea] px-3 py-2 font-semibold text-[#8c1d18]">
+                  {o.needs_attention.split(' | ').map((t) => <p key={t}>{t}</p>)}
+                  {owner && <button type="button" onClick={() => void checked(o)} className="min-h-11 underline underline-offset-4">I have checked this</button>}
+                </div>
+              )}
               {o.hold_ended_at && o.status === 'new' && <p className="mt-3 text-sm text-lace">The stock hold ended {when(o.hold_ended_at)}. Confirming takes the stock again if it is still there.</p>}
             </li>
           ))}
